@@ -1,0 +1,40 @@
+import { PERAN, DAFTAR_PERAN, MENU_PER_PERAN } from '../constants/menu'
+import PlaceholderPage from '../components/layout/PlaceholderPage'
+import DashboardSuperAdmin from '../pages/admin/Dashboard'
+import DashboardBalitbang from '../pages/balitbang/Dashboard'
+import DashboardVerifikator from '../pages/verifikator/Dashboard'
+import DashboardOpd from '../pages/opd/Dashboard'
+
+export const DASHBOARD_PER_PERAN = {
+  super_admin: DashboardSuperAdmin,
+  admin_balitbang: DashboardBalitbang,
+  verifikator: DashboardVerifikator,
+  opd: DashboardOpd,
+}
+
+export const daftarRute = DAFTAR_PERAN.flatMap((peran) =>
+  (MENU_PER_PERAN[peran.kunci] ?? []).flatMap((grup) =>
+    grup.item.map((item) => {
+      const Dashboard = DASHBOARD_PER_PERAN[peran.kunci]
+      const elemen =
+        item.id === 'dashboard' ? (
+          <Dashboard />
+        ) : (
+          <PlaceholderPage
+            judul={item.label}
+            keterangan={item.keterangan}
+            peran={peran}
+          />
+        )
+
+      return {
+        kunci: `${peran.kunci}-${item.id}`,
+        path: item.path,
+        peran: peran.kunci,
+        elemen,
+      }
+    }),
+  ),
+)
+
+export { PERAN }

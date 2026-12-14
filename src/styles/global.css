@@ -1,0 +1,35 @@
+/* Gaya dasar global */
+
+html {
+  -webkit-text-size-adjust: 100%;
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background-color: var(--latar-app);
+  color: var(--teks-utama);
+  font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system,
+    'Segoe UI', sans-serif;
+  font-size: 14px;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Fokus keyboard yang jelas */
+:focus-visible {
+  outline: 2px solid var(--warna-aksen);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+::selection {
+  background-color: color-mix(in srgb, var(--warna-aksen) 25%, transparent);
+}
+
+/* Scrollbar tipis untuk sidebar gelap */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--warna-gelap-garis) transparent;
+}

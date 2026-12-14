@@ -1,0 +1,31 @@
+/* Design tokens MITRA HUB (lihat docs/DESAIN.md) */
+
+:root {
+  /* Palet dasar */
+  --warna-gelap: #0f0f10;
+  --warna-gelap-permukaan: #1a1a1c;
+  --warna-gelap-garis: #2a2a2d;
+  --warna-krem: #f6f1ea;
+  --warna-aksen: #ff5a1f;
+  --warna-aksen-hover: #e64a12;
+  --warna-teks-gelap: #ffffff;
+  --warna-teks-gelap-redup: #b8b8bd;
+
+  /* Tema terang (area kerja) */
+  --latar-app: var(--warna-krem);
+  --latar-permukaan: #ffffff;
+  --latar-permukaan-redup: #f1eadf;
+  --garis-halus: #e7e0d5;
+  --teks-utama: #141414;
+  --teks-redup: #5c5c62;
+}
+
+.dark {
+  /* Mode gelap opsional */
+  --latar-app: #121213;
+  --latar-permukaan: var(--warna-gelap-permukaan);
+  --latar-permukaan-redup: #232326;
+  --garis-halus: var(--warna-gelap-garis);
+  --teks-utama: var(--warna-teks-gelap);
+  --teks-redup: var(--warna-teks-gelap-redup);
+}
