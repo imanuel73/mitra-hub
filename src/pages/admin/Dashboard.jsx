@@ -9,20 +9,56 @@ import {
 } from 'lucide-react'
 import PageHeader from '../../components/layout/PageHeader'
 import KartuStatistik from '../../components/ui/KartuStatistik'
+import useMuatData from '../../hooks/useMuatData'
 import { MENU_PER_PERAN } from '../../constants/menu'
-
-const statistik = [
-  { label: 'Pengguna Aktif', nilai: 42, keterangan: 'Semua peran', Ikon: Users, sorotan: true },
-  { label: 'OPD Terdaftar', nilai: 18, keterangan: 'Organisasi perangkat daerah', Ikon: Building2 },
-  { label: 'Dokumen Terpublikasi', nilai: 96, keterangan: 'Tersedia di repository', Ikon: Files },
-  { label: 'Aktivitas Hari Ini', nilai: 27, keterangan: 'Tercatat pada audit trail', Ikon: History },
-]
+import { jumlahAktivitasHariIni } from '../../services/aktivitasService'
+import { statistikDokumen } from '../../services/dokumenService'
+import { daftarOpd } from '../../services/opdService'
+import { statistikPengguna } from '../../services/penggunaService'
 
 const pintasan = MENU_PER_PERAN.super_admin
   .flatMap((grup) => grup.item)
   .filter((item) => item.id !== 'dashboard')
 
 export default function DashboardSuperAdmin() {
+  const { data, memuat } = useMuatData(async () => {
+    const [pengguna, opd, dokumen, aktivitasHariIni] = await Promise.all([
+      statistikPengguna(),
+      daftarOpd({ aktif: true }),
+      statistikDokumen(),
+      jumlahAktivitasHariIni(),
+    ])
+    return { pengguna, opd, dokumen, aktivitasHariIni }
+  }, [])
+
+  const kartu = [
+    {
+      label: 'Pengguna Aktif',
+      nilai: data?.pengguna.aktif ?? '—',
+      keterangan: `Dari ${data?.pengguna.total ?? '—'} akun contoh`,
+      Ikon: Users,
+      sorotan: true,
+    },
+    {
+      label: 'OPD Terdaftar',
+      nilai: data?.opd.length ?? '—',
+      keterangan: 'Organisasi perangkat daerah',
+      Ikon: Building2,
+    },
+    {
+      label: 'Dokumen Terpublikasi',
+      nilai: data?.dokumen.dipublikasikan ?? '—',
+      keterangan: 'Tersedia di repository',
+      Ikon: Files,
+    },
+    {
+      label: 'Aktivitas Hari Ini',
+      nilai: data?.aktivitasHariIni ?? '—',
+      keterangan: 'Tercatat pada audit trail',
+      Ikon: History,
+    },
+  ]
+
   return (
     <>
       <PageHeader
@@ -36,8 +72,12 @@ export default function DashboardSuperAdmin() {
         }
       />
 
-      <section aria-label="Ringkasan sistem" className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {statistik.map((item) => (
+      <section
+        aria-label="Ringkasan sistem"
+        aria-busy={memuat}
+        className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4"
+      >
+        {kartu.map((item) => (
           <KartuStatistik key={item.label} {...item} />
         ))}
       </section>

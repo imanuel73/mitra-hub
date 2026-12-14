@@ -11,17 +11,14 @@ import {
 import PageHeader from '../../components/layout/PageHeader'
 import KartuStatistik from '../../components/ui/KartuStatistik'
 import StatusBadge from '../../components/ui/StatusBadge'
+import useMuatData from '../../hooks/useMuatData'
 import { MENU_PER_PERAN, PERAN } from '../../constants/menu'
+import { ambilAksi } from '../../constants/aktivitas'
+import { aktivitasTerbaru } from '../../services/aktivitasService'
+import { statistikDokumen } from '../../services/dokumenService'
+import { formatWaktuRelatif } from '../../utils/tanggal'
 
 const peran = PERAN.admin_balitbang
-
-// Angka contoh sementara. Data asli memakai lapisan service pada SESI 4.
-const statistik = [
-  { label: 'Total Dokumen Masuk', nilai: 148, keterangan: 'Seluruh periode', Ikon: Inbox },
-  { label: 'Menunggu Verifikasi', nilai: 12, keterangan: 'Perlu diperiksa', Ikon: ClipboardCheck, sorotan: true },
-  { label: 'Perlu Perbaikan', nilai: 5, keterangan: 'Dikembalikan ke OPD', Ikon: FileWarning },
-  { label: 'Menunggu Persetujuan', nilai: 4, keterangan: 'Siap diputuskan', Ikon: Clock },
-]
 
 const antrean = MENU_PER_PERAN.admin_balitbang
   .flatMap((grup) => grup.item)
@@ -29,6 +26,40 @@ const antrean = MENU_PER_PERAN.admin_balitbang
   .slice(0, 6)
 
 export default function DashboardBalitbang() {
+  const { data: statistik, memuat } = useMuatData(() => statistikDokumen(), [])
+  const { data: aktivitas, memuat: memuatAktivitas } = useMuatData(
+    () => aktivitasTerbaru({ batas: 4 }),
+    [],
+  )
+
+  const kartu = [
+    {
+      label: 'Total Dokumen Masuk',
+      nilai: statistik?.total ?? '—',
+      keterangan: 'Seluruh periode',
+      Ikon: Inbox,
+    },
+    {
+      label: 'Menunggu Verifikasi',
+      nilai: statistik?.menungguVerifikasi ?? '—',
+      keterangan: 'Perlu diperiksa',
+      Ikon: ClipboardCheck,
+      sorotan: true,
+    },
+    {
+      label: 'Perlu Perbaikan',
+      nilai: statistik?.perluPerbaikan ?? '—',
+      keterangan: 'Dikembalikan ke OPD',
+      Ikon: FileWarning,
+    },
+    {
+      label: 'Menunggu Persetujuan',
+      nilai: statistik?.menungguPersetujuan ?? '—',
+      keterangan: 'Siap diputuskan',
+      Ikon: Clock,
+    },
+  ]
+
   return (
     <>
       <PageHeader
@@ -42,8 +73,12 @@ export default function DashboardBalitbang() {
         }
       />
 
-      <section aria-label="Ringkasan dokumen" className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {statistik.map((item) => (
+      <section
+        aria-label="Ringkasan dokumen"
+        aria-busy={memuat}
+        className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4"
+      >
+        {kartu.map((item) => (
           <KartuStatistik key={item.label} {...item} />
         ))}
       </section>
@@ -87,14 +122,49 @@ export default function DashboardBalitbang() {
         </section>
 
         <section className="rounded-card border border-line bg-surface p-5 lg:col-span-2">
-          <h2 className="text-sm font-bold text-ink">Aktivitas verifikasi terbaru</h2>
-          <div className="mt-4 flex flex-col items-center justify-center rounded-xl border border-dashed border-line px-4 py-10 text-center">
-            <History className="size-7 text-ink-muted" strokeWidth={1.5} aria-hidden="true" />
-            <p className="mt-3 text-sm font-semibold text-ink">Belum ada aktivitas</p>
-            <p className="mt-1 text-xs leading-relaxed text-ink-muted">
-              Jejak verifikasi akan tampil setelah data contoh tersambung.
-            </p>
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="text-sm font-bold text-ink">Aktivitas verifikasi terbaru</h2>
+            <History
+              className="size-4 text-ink-muted"
+              strokeWidth={1.5}
+              aria-hidden="true"
+            />
           </div>
+
+          {memuatAktivitas ? (
+            <p role="status" className="mt-4 text-xs text-ink-muted">
+              Memuat aktivitas…
+            </p>
+          ) : aktivitas?.length ? (
+            <ul aria-label="Aktivitas terbaru" className="mt-2 divide-y divide-line">
+              {aktivitas.map((item) => {
+                const aksi = ambilAksi(item.aksi)
+                return (
+                  <li key={item.id} className="py-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <span
+                        className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${aksi.kelas}`}
+                      >
+                        {aksi.label}
+                      </span>
+                      <span className="shrink-0 text-[11px] text-ink-muted">
+                        {formatWaktuRelatif(item.waktu)}
+                      </span>
+                    </div>
+                    <p className="mt-1.5 line-clamp-2 text-xs font-semibold leading-snug text-ink">
+                      {item.dokumen?.judul ?? 'Dokumen tidak ditemukan'}
+                    </p>
+                    <p className="mt-0.5 text-[11px] text-ink-muted">{item.aktor}</p>
+                  </li>
+                )
+              })}
+            </ul>
+          ) : (
+            <p className="mt-4 rounded-xl border border-dashed border-line px-4 py-8 text-center text-xs text-ink-muted">
+              Belum ada aktivitas.
+            </p>
+          )}
+
           <div className="mt-4 flex flex-wrap gap-2">
             <StatusBadge status="dalam_pemeriksaan" />
             <StatusBadge status="terverifikasi" />

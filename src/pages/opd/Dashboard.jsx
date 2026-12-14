@@ -11,20 +11,60 @@ import {
 import PageHeader from '../../components/layout/PageHeader'
 import KartuStatistik from '../../components/ui/KartuStatistik'
 import StatusBadge from '../../components/ui/StatusBadge'
+import useMuatData from '../../hooks/useMuatData'
 import { MENU_PER_PERAN } from '../../constants/menu'
-
-const statistik = [
-  { label: 'Total Dokumen', nilai: 24, keterangan: 'Seluruh pengajuan', Ikon: Files },
-  { label: 'Menunggu Verifikasi', nilai: 3, keterangan: 'Sedang diperiksa', Ikon: Clock, sorotan: true },
-  { label: 'Perlu Perbaikan', nilai: 1, keterangan: 'Ada catatan Balitbang', Ikon: RotateCcw },
-  { label: 'Terverifikasi', nilai: 17, keterangan: 'Lolos pemeriksaan', Ikon: CheckCircle2 },
-]
+import { useAuth } from '../../context/AuthContext'
+import { cariOpdDariNama, detailOpd } from '../../services/opdService'
+import { statistikDokumen } from '../../services/dokumenService'
 
 const langkah = MENU_PER_PERAN.opd
   .flatMap((grup) => grup.item)
   .filter((item) => ['unggah', 'dokumen-saya', 'perbaikan', 'riwayat'].includes(item.id))
 
 export default function DashboardOpd() {
+  const { pengguna } = useAuth()
+
+  const { data, memuat } = useMuatData(async () => {
+    const opd = await cariOpdDariNama(pengguna?.opd)
+    const kunciOpd = opd?.kunci ?? '__tidak_ada__'
+    const [statistik, profil] = await Promise.all([
+      statistikDokumen({ opd: kunciOpd }),
+      detailOpd(kunciOpd),
+    ])
+    return { statistik, profil }
+  }, [pengguna?.opd])
+
+  const statistik = data?.statistik
+  const profil = data?.profil
+
+  const kartu = [
+    {
+      label: 'Total Dokumen',
+      nilai: statistik?.total ?? '—',
+      keterangan: 'Seluruh pengajuan',
+      Ikon: Files,
+    },
+    {
+      label: 'Menunggu Verifikasi',
+      nilai: statistik?.menungguVerifikasi ?? '—',
+      keterangan: 'Sedang diperiksa',
+      Ikon: Clock,
+      sorotan: true,
+    },
+    {
+      label: 'Perlu Perbaikan',
+      nilai: statistik?.perluPerbaikan ?? '—',
+      keterangan: 'Ada catatan Balitbang',
+      Ikon: RotateCcw,
+    },
+    {
+      label: 'Terverifikasi',
+      nilai: statistik?.terverifikasi ?? '—',
+      keterangan: 'Lolos pemeriksaan',
+      Ikon: CheckCircle2,
+    },
+  ]
+
   return (
     <>
       <PageHeader
@@ -34,8 +74,12 @@ export default function DashboardOpd() {
         aksi={<StatusBadge status="menunggu_verifikasi" />}
       />
 
-      <section aria-label="Ringkasan dokumen OPD" className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {statistik.map((item) => (
+      <section
+        aria-label="Ringkasan dokumen OPD"
+        aria-busy={memuat}
+        className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4"
+      >
+        {kartu.map((item) => (
           <KartuStatistik key={item.label} {...item} />
         ))}
       </section>
@@ -87,13 +131,17 @@ export default function DashboardOpd() {
               <dt className="text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-muted">
                 Nama OPD
               </dt>
-              <dd className="mt-0.5 font-semibold text-ink">Belum diisi</dd>
+              <dd className="mt-0.5 font-semibold text-ink">
+                {profil?.nama ?? (memuat ? 'Memuat…' : 'Belum diisi')}
+              </dd>
             </div>
             <div>
               <dt className="text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-muted">
                 Penanggung jawab
               </dt>
-              <dd className="mt-0.5 font-semibold text-ink">Belum diisi</dd>
+              <dd className="mt-0.5 font-semibold text-ink">
+                {profil?.penanggungJawab ?? (memuat ? 'Memuat…' : 'Belum diisi')}
+              </dd>
             </div>
             <div>
               <dt className="text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-muted">
@@ -101,12 +149,13 @@ export default function DashboardOpd() {
               </dt>
               <dd className="mt-0.5 flex items-center gap-1.5 font-semibold text-ink">
                 <MapPin className="size-3.5 text-accent" strokeWidth={1.75} aria-hidden="true" />
-                Belum diisi
+                {profil?.lokasi ?? (memuat ? 'Memuat…' : 'Belum diisi')}
               </dd>
             </div>
           </dl>
           <p className="mt-4 rounded-xl bg-surface-muted p-3 text-xs leading-relaxed text-ink-muted">
-            Profil OPD diisi setelah login dan data OPD tersedia pada sesi berikutnya.
+            Data identitas dan ringkasan di atas berasal dari data contoh. Data asli
+            menyusul saat backend tersedia.
           </p>
         </section>
       </div>

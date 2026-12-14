@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import {
   ArrowRight,
   ClipboardCheck,
+  Clock,
   FileWarning,
   History,
   ShieldCheck,
@@ -9,20 +10,45 @@ import {
 } from 'lucide-react'
 import PageHeader from '../../components/layout/PageHeader'
 import KartuStatistik from '../../components/ui/KartuStatistik'
+import useMuatData from '../../hooks/useMuatData'
 import { MENU_PER_PERAN, PERAN } from '../../constants/menu'
-
-const statistik = [
-  { label: 'Tugas Baru', nilai: 6, keterangan: 'Belum diperiksa', Ikon: ClipboardCheck, sorotan: true },
-  { label: 'Dalam Pemeriksaan', nilai: 3, keterangan: 'Sedang dikerjakan', Ikon: Timer },
-  { label: 'Perlu Perbaikan', nilai: 2, keterangan: 'Catatan sudah dikirim', Ikon: FileWarning },
-  { label: 'Selesai Bulan Ini', nilai: 18, keterangan: 'Sudah direkomendasikan', Ikon: ShieldCheck },
-]
+import { statistikDokumen } from '../../services/dokumenService'
 
 const tugas = MENU_PER_PERAN.verifikator
   .flatMap((grup) => grup.item)
   .filter((item) => item.id !== 'dashboard')
 
 export default function DashboardVerifikator() {
+  const { data: statistik, memuat } = useMuatData(() => statistikDokumen(), [])
+
+  const kartu = [
+    {
+      label: 'Tugas Baru',
+      nilai: statistik?.menungguVerifikasi ?? '—',
+      keterangan: 'Belum diperiksa',
+      Ikon: ClipboardCheck,
+      sorotan: true,
+    },
+    {
+      label: 'Dalam Pemeriksaan',
+      nilai: statistik?.dalamPemeriksaan ?? '—',
+      keterangan: 'Sedang dikerjakan',
+      Ikon: Timer,
+    },
+    {
+      label: 'Perlu Perbaikan',
+      nilai: statistik?.perluPerbaikan ?? '—',
+      keterangan: 'Catatan sudah dikirim',
+      Ikon: FileWarning,
+    },
+    {
+      label: 'Menunggu Persetujuan',
+      nilai: statistik?.menungguPersetujuan ?? '—',
+      keterangan: 'Rekomendasi sudah dikirim',
+      Ikon: ShieldCheck,
+    },
+  ]
+
   return (
     <>
       <PageHeader
@@ -36,8 +62,12 @@ export default function DashboardVerifikator() {
         }
       />
 
-      <section aria-label="Ringkasan tugas" className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {statistik.map((item) => (
+      <section
+        aria-label="Ringkasan tugas"
+        aria-busy={memuat}
+        className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4"
+      >
+        {kartu.map((item) => (
           <KartuStatistik key={item.label} {...item} />
         ))}
       </section>
@@ -93,6 +123,10 @@ export default function DashboardVerifikator() {
           <p className="mt-4 flex items-center gap-2 text-[11px] text-ink-muted">
             <History className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
             Peran: {PERAN.verifikator.label}
+          </p>
+          <p className="mt-2 flex items-center gap-2 text-[11px] text-ink-muted">
+            <Clock className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
+            Angka diambil dari data contoh melalui lapisan service.
           </p>
         </section>
       </div>

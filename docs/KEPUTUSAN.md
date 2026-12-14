@@ -55,8 +55,8 @@ mitra-hub/
 | 0 | Audit proyek (tanpa kode), tunggu persetujuan | Selesai |
 | 1 | Setup tema (design tokens) + layout dan sidebar per peran | Selesai |
 | 2 | Login + route guard | Selesai |
-| 3 | Komponen bersama (DataTable, badge, modal, dropzone, dsb.) + halaman demo `/komponen` | Belum |
-| 4 | Data mock + lapisan service | Belum |
+| 3 | Komponen bersama (DataTable, badge, modal, dropzone, dsb.) + halaman demo `/komponen` | Selesai |
+| 4 | Data mock + lapisan service | Selesai |
 | 5 | Form Unggah Kajian + Dokumen Saya (OPD) | Belum |
 | 6 | Daftar Dokumen Masuk + Detail Dokumen (Balitbang) | Belum |
 | 7 | Checklist verifikasi + catatan perbaikan + ajukan kembali | Belum |
