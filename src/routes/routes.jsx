@@ -4,6 +4,7 @@ import DashboardSuperAdmin from '../pages/admin/Dashboard'
 import DashboardBalitbang from '../pages/balitbang/Dashboard'
 import DashboardVerifikator from '../pages/verifikator/Dashboard'
 import DashboardOpd from '../pages/opd/Dashboard'
+import Komponen from '../pages/Komponen'
 
 export const DASHBOARD_PER_PERAN = {
   super_admin: DashboardSuperAdmin,
@@ -19,6 +20,8 @@ export const daftarRute = DAFTAR_PERAN.flatMap((peran) =>
       const elemen =
         item.id === 'dashboard' ? (
           <Dashboard />
+        ) : item.id === 'komponen' ? (
+          <Komponen />
         ) : (
           <PlaceholderPage
             judul={item.label}

@@ -23,6 +23,7 @@ import {
   Users,
   Building2,
   BookOpenCheck,
+  Component,
 } from 'lucide-react'
 
 export { PERAN, cariPeranDariPath }
@@ -92,6 +93,13 @@ export const MENU_PER_PERAN = {
           path: '/admin/pengaturan',
           ikon: Settings,
           keterangan: 'Konfigurasi publikasi dan sistem.',
+        },
+        {
+          id: 'komponen',
+          label: 'Komponen UI',
+          path: '/komponen',
+          ikon: Component,
+          keterangan: 'Contoh komponen antarmuka untuk pengembangan.',
         },
       ],
     },
