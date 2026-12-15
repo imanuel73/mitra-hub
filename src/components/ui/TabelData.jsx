@@ -28,6 +28,8 @@ export default function TabelData({
   pesanKosong = 'Belum ada data untuk ditampilkan.',
   awalUrut,
   bisaUrut = true,
+  tampilkanNomor = false,
+  mulaiNomor = 0,
 }) {
   const [urut, setUrut] = useState(awalUrut ?? null)
 
@@ -48,6 +50,19 @@ export default function TabelData({
       return urut.arah === 'naik' ? hasil : -hasil
     })
   }, [data, kolom, urut])
+
+  const kolomTampil = tampilkanNomor
+    ? [
+        {
+          kunci: '__nomor',
+          label: 'No.',
+          bisaUrut: false,
+          kelas: 'w-12',
+          render: (_baris, indeks) => mulaiNomor + indeks + 1,
+        },
+        ...kolom,
+      ]
+    : kolom
 
   const gantiUrut = (kunci) => {
     setUrut((sebelumnya) => {
@@ -72,7 +87,7 @@ export default function TabelData({
           <table className="w-full min-w-[40rem] border-collapse text-left text-sm">
             <thead>
               <tr className="border-b border-line bg-surface-muted/60">
-                {kolom.map((k) => {
+                {kolomTampil.map((k) => {
                   const aktif = urut?.kunci === k.kunci
                   const IkonUrut = !aktif
                     ? ArrowUpDown
@@ -124,14 +139,14 @@ export default function TabelData({
                   key={ambilKunci(baris, indeks)}
                   className="align-top transition-colors hover:bg-surface-muted/40"
                 >
-                  {kolom.map((k) => (
+                  {kolomTampil.map((k) => (
                     <td
                       key={k.kunci}
                       className={`px-4 py-3 text-ink ${
                         k.rataKanan ? 'text-right' : ''
                       } ${k.kelas ?? ''}`}
                     >
-                      {k.render ? k.render(baris) : (baris[k.kunci] ?? '—')}
+                      {k.render ? k.render(baris, indeks) : (baris[k.kunci] ?? '—')}
                     </td>
                   ))}
                 </tr>

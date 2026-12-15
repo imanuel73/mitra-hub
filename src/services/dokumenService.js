@@ -63,6 +63,7 @@ export async function daftarDokumen({
   jenis = '',
   status = '',
   statusPublikasi = '',
+  statusDalam = [],
   opd = '',
   tahun = '',
   urutan = 'tanggalUnggah',
@@ -79,12 +80,24 @@ export async function daftarDokumen({
       (!sektor || dokumen.sektor === sektor) &&
       (!jenis || dokumen.jenis === jenis) &&
       (!status || dokumen.statusVerifikasi === status) &&
+      (statusDalam.length === 0 ||
+        statusDalam.includes(dokumen.statusVerifikasi)) &&
       (!statusPublikasi || dokumen.statusPublikasi === statusPublikasi) &&
       (!opd || dokumen.opd === opd) &&
       (!tahun || String(dokumen.tahun) === String(tahun)),
   ).sort((a, b) => bandingkan(a, b, urutan, arah))
 
   return buatHalaman(hasil.map(lengkapi), { halaman, perHalaman })
+}
+
+// Dokumen yang masuk antrean Balitbang: kiriman baru dan kiriman ulang.
+export const STATUS_MASUK = ['menunggu_verifikasi', 'diajukan_kembali']
+
+/**
+ * Daftar dokumen masuk dengan pencarian, filter, dan halaman.
+ */
+export async function daftarDokumenMasuk(opsi = {}) {
+  return daftarDokumen({ ...opsi, statusDalam: STATUS_MASUK })
 }
 
 /**

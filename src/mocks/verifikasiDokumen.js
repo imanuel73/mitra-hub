@@ -1,0 +1,145 @@
+// Data contoh riwayat status dan hasil checklist (SESI 6).
+// Riwayat dan hasil di bawah dibuat dari status dokumen saat ini, bukan
+// rekaman sebenarnya. Ganti dengan data backend saat tersedia.
+
+import { CHECKLIST_CONTOH } from './checklist.js'
+
+// Langkah setelah unggah, sesuai status verifikasi sekarang (bagian 9).
+const LANGKAH_PER_STATUS = {
+  draft: [],
+  menunggu_verifikasi: ['kirim'],
+  dalam_pemeriksaan: ['kirim', 'mulai_periksa'],
+  perlu_perbaikan: ['kirim', 'mulai_periksa', 'minta_perbaikan'],
+  diajukan_kembali: ['kirim', 'mulai_periksa', 'minta_perbaikan', 'ajukan_kembali'],
+  menunggu_persetujuan: ['kirim', 'mulai_periksa', 'setujui'],
+  terverifikasi: ['kirim', 'mulai_periksa', 'setujui', 'verifikasi'],
+  dipublikasikan: ['kirim', 'mulai_periksa', 'setujui', 'verifikasi', 'publikasi'],
+  ditolak: ['kirim', 'mulai_periksa', 'tolak'],
+  diarsipkan: ['kirim', 'mulai_periksa', 'setujui', 'verifikasi', 'arsipkan'],
+}
+
+// Waktu tiap langkah disebar antara tanggal unggah dan sekarang, supaya
+// tidak ada riwayat yang bertanggal di masa depan.
+function sebarWaktu(waktuAwal, jumlah) {
+  const awal = new Date(waktuAwal).getTime()
+  const akhir = Math.max(Date.now(), awal + jumlah * 60 * 60 * 1000)
+  return Array.from({ length: jumlah }, (_, indeks) =>
+    new Date(awal + ((akhir - awal) * (indeks + 1)) / (jumlah + 1)).toISOString(),
+  )
+}
+
+export function riwayatStatusContoh(dokumen) {
+  const langkah = LANGKAH_PER_STATUS[dokumen.statusVerifikasi] ?? []
+  const waktu = sebarWaktu(dokumen.tanggalUnggah, langkah.length)
+  const pengunggah = dokumen.pengunggah || 'Operator OPD'
+  const verifikator = dokumen.verifikator || 'Budi Santoso'
+
+  const daftar = [
+    {
+      id: `${dokumen.id}-unggah`,
+      waktu: dokumen.tanggalUnggah,
+      aktor: pengunggah,
+      peran: 'opd',
+      aksi: 'unggah',
+      keterangan: 'Mengunggah dokumen kajian.',
+    },
+  ]
+
+  const keteranganAksi = {
+    kirim: {
+      aktor: pengunggah,
+      peran: 'opd',
+      teks: 'Mengirim dokumen untuk diverifikasi.',
+    },
+    mulai_periksa: {
+      aktor: verifikator,
+      peran: 'verifikator',
+      teks: 'Memulai pemeriksaan dokumen.',
+    },
+    minta_perbaikan: {
+      aktor: verifikator,
+      peran: 'verifikator',
+      teks: 'Mengembalikan dokumen dengan catatan perbaikan.',
+    },
+    ajukan_kembali: {
+      aktor: pengunggah,
+      peran: 'opd',
+      teks: 'Mengirim ulang dokumen setelah perbaikan.',
+    },
+    setujui: {
+      aktor: verifikator,
+      peran: 'verifikator',
+      teks: 'Merekomendasikan dokumen untuk persetujuan publikasi.',
+    },
+    verifikasi: {
+      aktor: 'Dewi Anggraini',
+      peran: 'admin_balitbang',
+      teks: 'Menyetujui dokumen sebagai terverifikasi.',
+    },
+    publikasi: {
+      aktor: 'Dewi Anggraini',
+      peran: 'admin_balitbang',
+      teks: 'Menayangkan dokumen di repository sesuai hak akses.',
+    },
+    tolak: {
+      aktor: verifikator,
+      peran: 'verifikator',
+      teks: 'Menolak pengajuan dengan alasan tercatat.',
+    },
+    arsipkan: {
+      aktor: 'Dewi Anggraini',
+      peran: 'admin_balitbang',
+      teks: 'Mengarsipkan dokumen tanpa menghapus riwayat.',
+    },
+  }
+
+  langkah.forEach((aksi, indeks) => {
+    const isi = keteranganAksi[aksi]
+    if (!isi) return
+    daftar.push({
+      id: `${dokumen.id}-${aksi}`,
+      waktu: waktu[indeks],
+      aktor: isi.aktor,
+      peran: isi.peran,
+      aksi,
+      keterangan: isi.teks,
+    })
+  })
+
+  return daftar.sort((a, b) => new Date(b.waktu) - new Date(a.waktu))
+}
+
+// Pola hasil checklist menurut status dokumen.
+const POLA_HASIL = {
+  draft: 'belum',
+  menunggu_verifikasi: 'belum',
+  dalam_pemeriksaan: 'sebagian',
+  diajukan_kembali: 'sebagian',
+  perlu_perbaikan: 'perlu_perbaikan',
+  ditolak: 'ditolak',
+  menunggu_persetujuan: 'lulus',
+  terverifikasi: 'lulus',
+  dipublikasikan: 'lulus',
+  diarsipkan: 'lulus',
+}
+
+// Butir yang gagal pada status tertentu.
+const BUTIR_GAGAL = {
+  perlu_perbaikan: ['chl-001'],
+  ditolak: ['chl-002', 'chl-004'],
+  sebagian: ['chl-005'],
+}
+
+export function hasilChecklistContoh(dokumen) {
+  const pola = POLA_HASIL[dokumen.statusVerifikasi] ?? 'belum'
+  const gagal = new Set(BUTIR_GAGAL[pola] ?? [])
+
+  return CHECKLIST_CONTOH.map((butir) => {
+    let hasil = null
+    if (pola === 'lulus') hasil = 'lulus'
+    else if (pola === 'sebagian' || pola === 'perlu_perbaikan' || pola === 'ditolak') {
+      hasil = gagal.has(butir.id) ? 'gagal' : 'lulus'
+    }
+    return { ...butir, hasil }
+  })
+}

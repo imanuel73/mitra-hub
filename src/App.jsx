@@ -4,7 +4,7 @@ import { AuthProvider, useAuth } from './context/AuthContext'
 import AppShell from './components/layout/AppShell'
 import Masuk from './pages/Masuk'
 import { PERAN } from './constants/peran'
-import { daftarRute } from './routes/routes'
+import { RUTE_TAMBAHAN, daftarRute } from './routes/routes'
 import { BatasiPeran, PerluMasuk } from './routes/PenjagaRute'
 
 function HalamanTidakDitemukan() {
@@ -58,7 +58,7 @@ export default function App() {
                 </PerluMasuk>
               }
             >
-              {daftarRute.map((rute) => (
+              {[...daftarRute, ...RUTE_TAMBAHAN].map((rute) => (
                 <Route
                   key={rute.kunci}
                   path={rute.path}

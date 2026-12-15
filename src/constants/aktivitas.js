@@ -8,6 +8,7 @@ export const AKSI_AKTIVITAS = {
   minta_perbaikan: { label: 'Minta perbaikan', kelas: 'bg-red-500/10 text-red-700' },
   ajukan_kembali: { label: 'Ajukan kembali', kelas: 'bg-violet-500/10 text-violet-700' },
   setujui: { label: 'Rekomendasi lulus', kelas: 'bg-teal-500/10 text-teal-700' },
+  verifikasi: { label: 'Verifikasi selesai', kelas: 'bg-emerald-500/10 text-emerald-700' },
   publikasi: { label: 'Publikasikan', kelas: 'bg-emerald-500/10 text-emerald-700' },
   tolak: { label: 'Tolak', kelas: 'bg-red-700/10 text-red-800' },
   arsipkan: { label: 'Arsipkan', kelas: 'bg-neutral-500/10 text-neutral-600' },

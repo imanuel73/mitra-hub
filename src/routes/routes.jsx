@@ -6,14 +6,27 @@ import DashboardVerifikator from '../pages/verifikator/Dashboard'
 import DashboardOpd from '../pages/opd/Dashboard'
 import UnggahKajian from '../pages/opd/UnggahKajian'
 import DokumenSaya from '../pages/opd/DokumenSaya'
+import DokumenMasuk from '../pages/balitbang/DokumenMasuk'
+import DetailDokumen from '../pages/balitbang/DetailDokumen'
 import Komponen from '../pages/Komponen'
 
 // Halaman fitur per id menu. Id yang belum punya halaman memakai PlaceholderPage.
 const HALAMAN_KHUSUS = {
   'opd-unggah': <UnggahKajian />,
   'opd-dokumen-saya': <DokumenSaya />,
+  'admin_balitbang-dokumen-masuk': <DokumenMasuk />,
   'admin-komponen': <Komponen />,
 }
+
+// Rute di luar menu, tetap dijaga oleh perannya.
+export const RUTE_TAMBAHAN = [
+  {
+    kunci: 'admin_balitbang-detail-dokumen',
+    path: '/balitbang/dokumen/:id',
+    peran: 'admin_balitbang',
+    elemen: <DetailDokumen />,
+  },
+]
 
 export const DASHBOARD_PER_PERAN = {
   super_admin: DashboardSuperAdmin,

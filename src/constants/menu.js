@@ -132,6 +132,7 @@ export const MENU_PER_PERAN = {
           id: 'dokumen-masuk',
           label: 'Dokumen Masuk',
           path: '/balitbang/dokumen-masuk',
+          awalan: '/balitbang/dokumen/',
           ikon: Inbox,
           keterangan: 'Dokumen baru dari OPD.',
         },
@@ -341,5 +342,11 @@ export const SEMUA_MENU = DAFTAR_PERAN.flatMap((peran) =>
 )
 
 export function cariMenuDariPath(pathname) {
-  return SEMUA_MENU.find((item) => item.path === pathname) ?? null
+  const tepat = SEMUA_MENU.find((item) => item.path === pathname)
+  if (tepat) return tepat
+  return (
+    SEMUA_MENU.find(
+      (item) => item.awalan && pathname.startsWith(item.awalan),
+    ) ?? null
+  )
 }
