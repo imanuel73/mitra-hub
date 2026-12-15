@@ -4,7 +4,16 @@ import DashboardSuperAdmin from '../pages/admin/Dashboard'
 import DashboardBalitbang from '../pages/balitbang/Dashboard'
 import DashboardVerifikator from '../pages/verifikator/Dashboard'
 import DashboardOpd from '../pages/opd/Dashboard'
+import UnggahKajian from '../pages/opd/UnggahKajian'
+import DokumenSaya from '../pages/opd/DokumenSaya'
 import Komponen from '../pages/Komponen'
+
+// Halaman fitur per id menu. Id yang belum punya halaman memakai PlaceholderPage.
+const HALAMAN_KHUSUS = {
+  'opd-unggah': <UnggahKajian />,
+  'opd-dokumen-saya': <DokumenSaya />,
+  'admin-komponen': <Komponen />,
+}
 
 export const DASHBOARD_PER_PERAN = {
   super_admin: DashboardSuperAdmin,
@@ -20,8 +29,8 @@ export const daftarRute = DAFTAR_PERAN.flatMap((peran) =>
       const elemen =
         item.id === 'dashboard' ? (
           <Dashboard />
-        ) : item.id === 'komponen' ? (
-          <Komponen />
+        ) : HALAMAN_KHUSUS[`${peran.kunci}-${item.id}`] ? (
+          HALAMAN_KHUSUS[`${peran.kunci}-${item.id}`]
         ) : (
           <PlaceholderPage
             judul={item.label}

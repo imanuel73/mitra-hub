@@ -3,6 +3,7 @@
 
 import { DOKUMEN_CONTOH } from '../mocks/dokumen.js'
 import { OPD_CONTOH } from '../mocks/opd.js'
+import { AKTIVITAS_CONTOH } from '../mocks/aktivitas.js'
 import { buatHalaman, keHurufKecil, salin, tunda } from './pembantu.js'
 
 function opdDariKunci(kunci) {
@@ -137,6 +138,116 @@ export async function statistikDokumen({ opd = '' } = {}) {
     diarsipkan: perStatus.diarsipkan ?? 0,
     draft: perStatus.draft ?? 0,
   }
+}
+
+function catatAktivitas({ aktor, peran, aksi, dokumenId, keterangan }) {
+  AKTIVITAS_CONTOH.unshift({
+    id: `akt-baru-${Date.now()}`,
+    waktu: new Date().toISOString(),
+    aktor,
+    peran,
+    aksi,
+    dokumenId,
+    keterangan,
+  })
+}
+
+function buatKode(tahun) {
+  const awalan = `KJN-${tahun}-`
+  const nomorTerpakai = DOKUMEN_CONTOH.map((dokumen) => dokumen.kode)
+    .filter((kode) => kode.startsWith(awalan))
+    .map((kode) => Number(kode.slice(awalan.length)))
+    .filter((nomor) => Number.isFinite(nomor))
+
+  let urutan = (nomorTerpakai.length ? Math.max(...nomorTerpakai) : 0) + 1
+  let kode = `${awalan}${String(urutan).padStart(3, '0')}`
+  while (DOKUMEN_CONTOH.some((dokumen) => dokumen.kode === kode)) {
+    urutan += 1
+    kode = `${awalan}${String(urutan).padStart(3, '0')}`
+  }
+  return kode
+}
+
+function rapikanKataKunci(nilai) {
+  const daftar = Array.isArray(nilai) ? nilai : String(nilai ?? '').split(',')
+  return daftar.map((kata) => String(kata).trim()).filter(Boolean)
+}
+
+/**
+ * Menyimpan dokumen baru milik OPD. Status awal selalu Draft atau
+ * Menunggu Verifikasi; dokumen tidak pernah langsung terverifikasi.
+ */
+export async function buatDokumen(data) {
+  await tunda()
+  const tahun = Number(data.tahun) || new Date().getFullYear()
+  const diajukan = data.statusVerifikasi === 'menunggu_verifikasi'
+  const dokumen = {
+    id: `dok-baru-${Date.now()}`,
+    kode: buatKode(tahun),
+    judul: String(data.judul ?? '').trim(),
+    opd: data.opd,
+    jenis: data.jenis,
+    sektor: data.sektor,
+    subbidang: String(data.subbidang ?? '').trim(),
+    tahun,
+    lokasi: String(data.lokasi ?? '').trim(),
+    penyusun: String(data.penyusun ?? '').trim(),
+    ringkasan: String(data.ringkasan ?? '').trim(),
+    kataKunci: rapikanKataKunci(data.kataKunci),
+    sumber: String(data.sumber ?? '').trim(),
+    tingkatAkses: data.tingkatAkses,
+    izinUnduh: Boolean(data.izinUnduh),
+    statusVerifikasi: diajukan ? 'menunggu_verifikasi' : 'draft',
+    statusPublikasi: 'belum_dipublikasikan',
+    pengunggah: data.pengunggah ?? '',
+    tanggalUnggah: new Date().toISOString(),
+    verifikator: null,
+    catatanVerifikasi: null,
+    berkas: data.berkas ? salin(data.berkas) : null,
+  }
+
+  DOKUMEN_CONTOH.unshift(dokumen)
+  catatAktivitas({
+    aktor: data.pengunggah ?? 'Operator OPD',
+    peran: 'opd',
+    aksi: diajukan ? 'kirim' : 'unggah',
+    dokumenId: dokumen.id,
+    keterangan: diajukan
+      ? 'Mengirim dokumen untuk diverifikasi.'
+      : 'Menyimpan dokumen sebagai draft.',
+  })
+
+  return lengkapi(dokumen)
+}
+
+/**
+ * Mengirim draft atau dokumen yang sudah diperbaiki ke antrean verifikasi.
+ */
+export async function kirimDokumen(id, { aktor = 'Operator OPD' } = {}) {
+  await tunda()
+  const dokumen = DOKUMEN_CONTOH.find((item) => item.id === id)
+  if (!dokumen) throw new Error('Dokumen tidak ditemukan.')
+
+  const bolehKirim = ['draft', 'perlu_perbaikan']
+  if (!bolehKirim.includes(dokumen.statusVerifikasi)) {
+    throw new Error('Dokumen ini tidak dapat dikirim pada status sekarang.')
+  }
+
+  const diajukanKembali = dokumen.statusVerifikasi === 'perlu_perbaikan'
+  dokumen.statusVerifikasi = 'menunggu_verifikasi'
+  dokumen.tanggalDiajukan = new Date().toISOString()
+
+  catatAktivitas({
+    aktor,
+    peran: 'opd',
+    aksi: diajukanKembali ? 'ajukan_kembali' : 'kirim',
+    dokumenId: dokumen.id,
+    keterangan: diajukanKembali
+      ? 'Mengirim ulang dokumen setelah perbaikan.'
+      : 'Mengirim dokumen untuk diverifikasi.',
+  })
+
+  return lengkapi(dokumen)
 }
 
 /**
