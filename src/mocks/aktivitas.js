@@ -6,6 +6,19 @@ function jamLalu(jumlahJam) {
   return waktu.toISOString()
 }
 
+export function catatAktivitasContoh({ aktor, peran, aksi, dokumenId, keterangan }) {
+  AKTIVITAS_CONTOH.unshift({
+    id: `akt-baru-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    waktu: new Date().toISOString(),
+    aktor,
+    peran,
+    aksi,
+    dokumenId,
+    keterangan,
+  })
+  return AKTIVITAS_CONTOH[0]
+}
+
 export const AKTIVITAS_CONTOH = [
   {
     id: 'akt-001',

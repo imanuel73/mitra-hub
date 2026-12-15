@@ -3,7 +3,7 @@
 
 import { DOKUMEN_CONTOH } from '../mocks/dokumen.js'
 import { OPD_CONTOH } from '../mocks/opd.js'
-import { AKTIVITAS_CONTOH } from '../mocks/aktivitas.js'
+import { catatAktivitasContoh } from '../mocks/aktivitas.js'
 import { buatHalaman, keHurufKecil, salin, tunda } from './pembantu.js'
 
 function opdDariKunci(kunci) {
@@ -65,6 +65,7 @@ export async function daftarDokumen({
   statusPublikasi = '',
   statusDalam = [],
   opd = '',
+  verifikator = '',
   tahun = '',
   urutan = 'tanggalUnggah',
   arah = 'turun',
@@ -84,6 +85,7 @@ export async function daftarDokumen({
         statusDalam.includes(dokumen.statusVerifikasi)) &&
       (!statusPublikasi || dokumen.statusPublikasi === statusPublikasi) &&
       (!opd || dokumen.opd === opd) &&
+      (!verifikator || dokumen.verifikator === verifikator) &&
       (!tahun || String(dokumen.tahun) === String(tahun)),
   ).sort((a, b) => bandingkan(a, b, urutan, arah))
 
@@ -153,17 +155,7 @@ export async function statistikDokumen({ opd = '' } = {}) {
   }
 }
 
-function catatAktivitas({ aktor, peran, aksi, dokumenId, keterangan }) {
-  AKTIVITAS_CONTOH.unshift({
-    id: `akt-baru-${Date.now()}`,
-    waktu: new Date().toISOString(),
-    aktor,
-    peran,
-    aksi,
-    dokumenId,
-    keterangan,
-  })
-}
+const STATUS_BOLEH_DIUBAH_OPD = ['draft', 'perlu_perbaikan']
 
 function buatKode(tahun) {
   const awalan = `KJN-${tahun}-`
@@ -220,7 +212,7 @@ export async function buatDokumen(data) {
   }
 
   DOKUMEN_CONTOH.unshift(dokumen)
-  catatAktivitas({
+  catatAktivitasContoh({
     aktor: data.pengunggah ?? 'Operator OPD',
     peran: 'opd',
     aksi: diajukan ? 'kirim' : 'unggah',
@@ -247,10 +239,12 @@ export async function kirimDokumen(id, { aktor = 'Operator OPD' } = {}) {
   }
 
   const diajukanKembali = dokumen.statusVerifikasi === 'perlu_perbaikan'
-  dokumen.statusVerifikasi = 'menunggu_verifikasi'
+  dokumen.statusVerifikasi = diajukanKembali
+    ? 'diajukan_kembali'
+    : 'menunggu_verifikasi'
   dokumen.tanggalDiajukan = new Date().toISOString()
 
-  catatAktivitas({
+  catatAktivitasContoh({
     aktor,
     peran: 'opd',
     aksi: diajukanKembali ? 'ajukan_kembali' : 'kirim',
@@ -258,6 +252,72 @@ export async function kirimDokumen(id, { aktor = 'Operator OPD' } = {}) {
     keterangan: diajukanKembali
       ? 'Mengirim ulang dokumen setelah perbaikan.'
       : 'Mengirim dokumen untuk diverifikasi.',
+  })
+
+  return lengkapi(dokumen)
+}
+
+/**
+ * OPD memperbarui metadata dan/atau berkas miliknya sendiri.
+ * Hanya boleh pada status Draft atau Perlu Perbaikan.
+ */
+export async function perbaruiDokumenOpd(id, data, { aktor, opd } = {}) {
+  await tunda()
+  const dokumen = DOKUMEN_CONTOH.find((item) => item.id === id)
+  if (!dokumen) throw new Error('Dokumen tidak ditemukan.')
+  if (!opd || dokumen.opd !== opd) {
+    throw new Error('Anda hanya dapat mengubah dokumen milik OPD Anda sendiri.')
+  }
+  if (!STATUS_BOLEH_DIUBAH_OPD.includes(dokumen.statusVerifikasi)) {
+    throw new Error(
+      'Dokumen hanya dapat diubah pada status Draft atau Perlu Perbaikan.',
+    )
+  }
+
+  const judul = String(data.judul ?? '').trim()
+  if (!judul) throw new Error('Judul kajian wajib diisi.')
+  if (!String(data.tahun ?? '').trim()) throw new Error('Tahun kajian wajib dipilih.')
+  if (!data.jenis) throw new Error('Jenis dokumen wajib dipilih.')
+  if (!data.sektor) throw new Error('Sektor kajian wajib dipilih.')
+  if (!String(data.lokasi ?? '').trim()) throw new Error('Lokasi kajian wajib diisi.')
+  if (!String(data.ringkasan ?? '').trim()) throw new Error('Ringkasan wajib diisi.')
+  const kataKunci = rapikanKataKunci(data.kataKunci)
+  if (!kataKunci.length) throw new Error('Isi minimal satu kata kunci.')
+  if (!String(data.sumber ?? '').trim()) throw new Error('Sumber dokumen wajib diisi.')
+  if (!data.tingkatAkses) throw new Error('Status akses wajib dipilih.')
+
+  const berkasBaru = data.berkas
+    ? {
+        nama: data.berkas.nama ?? data.berkas.name ?? dokumen.berkas?.nama ?? '',
+        ukuran: data.berkas.ukuran ?? data.berkas.size ?? 0,
+        tipe: data.berkas.tipe ?? data.berkas.type ?? '',
+      }
+    : dokumen.berkas
+
+  Object.assign(dokumen, {
+    judul,
+    tahun: Number(data.tahun) || dokumen.tahun,
+    jenis: data.jenis,
+    sektor: data.sektor,
+    subbidang: String(data.subbidang ?? '').trim(),
+    lokasi: String(data.lokasi ?? '').trim(),
+    penyusun: String(data.penyusun ?? '').trim(),
+    ringkasan: String(data.ringkasan ?? '').trim(),
+    kataKunci,
+    sumber: String(data.sumber ?? '').trim(),
+    tingkatAkses: data.tingkatAkses,
+    izinUnduh: Boolean(data.izinUnduh),
+    berkas: berkasBaru ? salin(berkasBaru) : null,
+  })
+
+  catatAktivitasContoh({
+    aktor: aktor || 'Operator OPD',
+    peran: 'opd',
+    aksi: 'ubah',
+    dokumenId: dokumen.id,
+    keterangan: data.berkas
+      ? 'Memperbarui metadata dan mengunggah ulang berkas.'
+      : 'Memperbarui metadata dokumen.',
   })
 
   return lengkapi(dokumen)

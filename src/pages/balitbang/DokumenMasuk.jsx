@@ -1,19 +1,23 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { CheckCircle2, Download, Eye, Inbox } from 'lucide-react'
+import { CheckCircle2, Download, Eye, Inbox, UserPlus } from 'lucide-react'
 import PageHeader from '../../components/layout/PageHeader'
 import Button from '../../components/ui/Button'
 import KotakPencarian from '../../components/ui/KotakPencarian'
+import Modal from '../../components/ui/Modal'
 import Paginasi from '../../components/ui/Paginasi'
 import PesanKosong from '../../components/ui/PesanKosong'
 import PilihFilter from '../../components/ui/PilihFilter'
 import TabelData from '../../components/ui/TabelData'
 import VerifikasiBadge from '../../components/ui/VerifikasiBadge'
 import useMuatData from '../../hooks/useMuatData'
+import { useAuth } from '../../context/AuthContext'
 import { SEKTOR, ambilSektor } from '../../constants/sektor'
 import { JENIS_DOKUMEN, ambilJenisDokumen } from '../../constants/jenisDokumen'
 import { STATUS_MASUK, daftarDokumenMasuk, daftarTahunDokumen } from '../../services/dokumenService'
 import { daftarOpd } from '../../services/opdService'
+import { daftarPengguna } from '../../services/penggunaService'
+import { tugaskanVerifikator } from '../../services/verifikasiService'
 import { formatTanggal } from '../../utils/tanggal'
 import { cekUnduhDokumen } from '../../utils/aksesDokumen'
 
@@ -26,6 +30,7 @@ const OPSI_STATUS = STATUS_MASUK.map((kunci) => ({
 
 export default function DokumenMasuk() {
   const navigate = useNavigate()
+  const { pengguna } = useAuth()
 
   const [cari, setCari] = useState('')
   const [cariAktif, setCariAktif] = useState('')
@@ -35,7 +40,12 @@ export default function DokumenMasuk() {
   const [jenis, setJenis] = useState('')
   const [tahunFilter, setTahunFilter] = useState('')
   const [halaman, setHalaman] = useState(1)
+  const [versi, setVersi] = useState(0)
   const [notifikasi, setNotifikasi] = useState('')
+
+  const [akanTugaskan, setAkanTugaskan] = useState(null)
+  const [pilihanVerifikator, setPilihanVerifikator] = useState('')
+  const [sedangTugaskan, setSedangTugaskan] = useState(false)
 
   useEffect(() => {
     const jeda = setTimeout(() => {
@@ -46,7 +56,7 @@ export default function DokumenMasuk() {
   }, [cari])
 
   const { data, memuat, galat } = useMuatData(async () => {
-    const [daftar, daftarTahun, daftarOpdSemua] = await Promise.all([
+    const [daftar, daftarTahun, daftarOpdSemua, daftarVerifikator] = await Promise.all([
       daftarDokumenMasuk({
         cari: cariAktif,
         opd,
@@ -59,9 +69,10 @@ export default function DokumenMasuk() {
       }),
       daftarTahunDokumen(),
       daftarOpd(),
+      daftarPengguna({ peran: 'verifikator', aktif: true }),
     ])
-    return { daftar, daftarTahun, daftarOpdSemua }
-  }, [cariAktif, opd, status, sektor, jenis, tahunFilter, halaman])
+    return { daftar, daftarTahun, daftarOpdSemua, daftarVerifikator }
+  }, [cariAktif, opd, status, sektor, jenis, tahunFilter, halaman, versi])
 
   const daftar = data?.daftar
   const adaFilter = Boolean(cariAktif || opd || status || sektor || jenis || tahunFilter)
@@ -84,6 +95,35 @@ export default function DokumenMasuk() {
         ? 'Hak unduh tersedia untuk dokumen ini. Berkas contoh belum tersedia di tahap prototipe.'
         : alasan,
     )
+  }
+
+  const bukaTugaskan = (baris) => {
+    setPilihanVerifikator(baris.verifikator ?? '')
+    setAkanTugaskan(baris)
+  }
+
+  const simpanTugaskan = async () => {
+    if (!akanTugaskan) return
+    if (!pilihanVerifikator) {
+      setNotifikasi('Verifikator wajib dipilih.')
+      return
+    }
+    setSedangTugaskan(true)
+    try {
+      await tugaskanVerifikator(akanTugaskan.id, pilihanVerifikator, {
+        aktor: pengguna?.nama ?? 'Admin Balitbang',
+      })
+      setNotifikasi(
+        `Dokumen "${akanTugaskan.judul}" ditugaskan kepada ${pilihanVerifikator}.`,
+      )
+      setAkanTugaskan(null)
+      setVersi((nilai) => nilai + 1)
+    } catch (kesalahan) {
+      setNotifikasi(kesalahan.message)
+      setAkanTugaskan(null)
+    } finally {
+      setSedangTugaskan(false)
+    }
   }
 
   const kolom = [
@@ -165,6 +205,16 @@ export default function DokumenMasuk() {
               aria-label={`Unduh ${baris.judul}`}
             >
               Unduh
+            </Button>
+            <Button
+              varian="halus"
+              ukuran="kecil"
+              Ikon={UserPlus}
+              onClick={() => bukaTugaskan(baris)}
+              aria-label={`Tugaskan verifikator untuk ${baris.judul}`}
+              title="Tugaskan verifikator"
+            >
+              Tugaskan
             </Button>
           </span>
         )
@@ -317,6 +367,62 @@ export default function DokumenMasuk() {
           />
         </>
       )}
+
+      <Modal
+        terbuka={Boolean(akanTugaskan)}
+        onTutup={() => setAkanTugaskan(null)}
+        judul="Tugaskan verifikator"
+        keterangan={
+          akanTugaskan
+            ? `"${akanTugaskan.judul}" akan muncul di daftar Tugas Saya verifikator yang dipilih.`
+            : undefined
+        }
+        aksi={
+          <>
+            <Button
+              varian="kedua"
+              onClick={() => setAkanTugaskan(null)}
+              disabled={sedangTugaskan}
+            >
+              Batal
+            </Button>
+            <Button
+              Ikon={UserPlus}
+              onClick={simpanTugaskan}
+              disabled={sedangTugaskan || !pilihanVerifikator}
+            >
+              {sedangTugaskan ? 'Menyimpan…' : 'Simpan penugasan'}
+            </Button>
+          </>
+        }
+      >
+        <div>
+          <label
+            htmlFor="tugaskan-verifikator"
+            className="mb-1.5 block text-sm font-semibold text-ink"
+          >
+            Verifikator
+          </label>
+          <select
+            id="tugaskan-verifikator"
+            value={pilihanVerifikator}
+            onChange={(event) => setPilihanVerifikator(event.target.value)}
+            className="w-full cursor-pointer rounded-xl border border-line bg-surface px-3.5 py-2.5 text-sm text-ink focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25"
+          >
+            <option value="">Pilih verifikator</option>
+            {(data?.daftarVerifikator ?? []).map((item) => (
+              <option key={item.email} value={item.nama}>
+                {item.nama}
+              </option>
+            ))}
+          </select>
+          {akanTugaskan?.verifikator && (
+            <p className="mt-2 text-xs text-ink-muted">
+              Saat ini ditugaskan kepada {akanTugaskan.verifikator}.
+            </p>
+          )}
+        </div>
+      </Modal>
     </>
   )
 }

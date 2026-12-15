@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { CheckCircle2, Eye, Send, Upload } from 'lucide-react'
+import { CheckCircle2, Eye, RotateCcw, Send, Upload } from 'lucide-react'
 import PageHeader from '../../components/layout/PageHeader'
 import Button from '../../components/ui/Button'
 import KotakPencarian from '../../components/ui/KotakPencarian'
@@ -177,6 +177,18 @@ export default function DokumenSaya() {
               Kirim
             </Button>
           )}
+          {baris.statusVerifikasi === 'perlu_perbaikan' && (
+            <Button
+              varian="kedua"
+              ukuran="kecil"
+              Ikon={RotateCcw}
+              onClick={() => navigate(`/opd/dokumen/${baris.id}`)}
+              aria-label={`Perbaiki ${baris.judul}`}
+              title="Buka detail dan perbaiki"
+            >
+              Perbaiki
+            </Button>
+          )}
         </span>
       ),
     },
@@ -339,16 +351,36 @@ export default function DokumenSaya() {
         keterangan={detail ? `${detail.kode} · ${detail.opdNama}` : undefined}
         lebar="max-w-2xl"
         aksi={
-          detail?.statusVerifikasi === 'draft' ? (
-            <Button
-              Ikon={Send}
-              onClick={() => {
-                setAkanKirim(detail)
-                setDetail(null)
-              }}
-            >
-              Kirim untuk verifikasi
-            </Button>
+          detail ? (
+            <>
+              {detail.statusVerifikasi === 'perlu_perbaikan' && (
+                <Button
+                  Ikon={RotateCcw}
+                  onClick={() => navigate(`/opd/dokumen/${detail.id}`)}
+                >
+                  Buka detail dan perbaiki
+                </Button>
+              )}
+              {detail.statusVerifikasi === 'draft' && (
+                <Button
+                  Ikon={Send}
+                  onClick={() => {
+                    setAkanKirim(detail)
+                    setDetail(null)
+                  }}
+                >
+                  Kirim untuk verifikasi
+                </Button>
+              )}
+              {detail.statusVerifikasi !== 'perlu_perbaikan' && (
+                <Button
+                  varian="kedua"
+                  onClick={() => navigate(`/opd/dokumen/${detail.id}`)}
+                >
+                  Buka detail
+                </Button>
+              )}
+            </>
           ) : null
         }
       >

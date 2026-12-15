@@ -1,8 +1,20 @@
-// Data contoh riwayat status dan hasil checklist (SESI 6).
-// Riwayat dan hasil di bawah dibuat dari status dokumen saat ini, bukan
-// rekaman sebenarnya. Ganti dengan data backend saat tersedia.
+// Data contoh riwayat status, hasil checklist, dan catatan perbaikan (SESI 6-7).
+// Data awal dibuat dari status dokumen saat ini, bukan rekaman sebenarnya.
+// Perubahan selama sesi peramban disimpan di objek tersimpan di bawah.
 
 import { CHECKLIST_CONTOH } from './checklist.js'
+
+// Riwayat status yang sudah tercatat selama sesi peramban.
+// Kunci: id dokumen, nilai: daftar riwayat terbaru lebih dulu.
+export const RIWAYAT_TERSIMPAN = {}
+
+// Hasil checklist yang sudah disimpan selama sesi peramban.
+// Kunci: id dokumen, nilai: daftar butir checklist.
+export const HASIL_CHECKLIST_TERSIMPAN = {}
+
+// Catatan perbaikan yang sudah dibuat selama sesi peramban.
+// Kunci: id dokumen, nilai: daftar catatan terbaru lebih dulu.
+export const CATATAN_PERBAIKAN_TERSIMPAN = {}
 
 // Langkah setelah unggah, sesuai status verifikasi sekarang (bagian 9).
 const LANGKAH_PER_STATUS = {
@@ -140,6 +152,39 @@ export function hasilChecklistContoh(dokumen) {
     else if (pola === 'sebagian' || pola === 'perlu_perbaikan' || pola === 'ditolak') {
       hasil = gagal.has(butir.id) ? 'gagal' : 'lulus'
     }
-    return { ...butir, hasil }
+    return { ...butir, hasil, catatan: '' }
   })
 }
+
+// Butir checklist kosong untuk pemeriksaan baru.
+export function checklistKosong() {
+  return CHECKLIST_CONTOH.map((butir) => ({
+    ...butir,
+    hasil: null,
+    catatan: '',
+  }))
+}
+
+// Catatan perbaikan contoh untuk dokumen berstatus Perlu Perbaikan.
+export function catatanPerbaikanContoh(dokumen) {
+  if (!dokumen.catatanVerifikasi || dokumen.statusVerifikasi !== 'perlu_perbaikan') {
+    return []
+  }
+  const awal = new Date(dokumen.tanggalUnggah).getTime()
+  const waktu = new Date(
+    Math.min(Date.now(), awal + 24 * 60 * 60 * 1000),
+  ).toISOString()
+  return [
+    {
+      id: `${dokumen.id}-revisi-awal`,
+      dokumenId: dokumen.id,
+      oleh: dokumen.verifikator || 'Verifikator Balitbang',
+      peran: 'verifikator',
+      waktu,
+      isi: dokumen.catatanVerifikasi,
+      status: 'terbuka',
+      diselesaikanWaktu: null,
+    },
+  ]
+}
+

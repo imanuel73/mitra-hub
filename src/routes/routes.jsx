@@ -8,12 +8,18 @@ import UnggahKajian from '../pages/opd/UnggahKajian'
 import DokumenSaya from '../pages/opd/DokumenSaya'
 import DokumenMasuk from '../pages/balitbang/DokumenMasuk'
 import DetailDokumen from '../pages/balitbang/DetailDokumen'
+import TugasSaya from '../pages/verifikator/TugasSaya'
+import PerluPerbaikan from '../pages/opd/PerluPerbaikan'
+import DetailDokumenOpd from '../pages/opd/DetailDokumenOpd'
 import Komponen from '../pages/Komponen'
 
 // Halaman fitur per id menu. Id yang belum punya halaman memakai PlaceholderPage.
 const HALAMAN_KHUSUS = {
   'opd-unggah': <UnggahKajian />,
   'opd-dokumen-saya': <DokumenSaya />,
+  'opd-perbaikan': <PerluPerbaikan />,
+  'verifikator-tugas-saya': <TugasSaya />,
+  'verifikator-verifikasi': <TugasSaya />,
   'admin_balitbang-dokumen-masuk': <DokumenMasuk />,
   'admin-komponen': <Komponen />,
 }
@@ -25,6 +31,24 @@ export const RUTE_TAMBAHAN = [
     path: '/balitbang/dokumen/:id',
     peran: 'admin_balitbang',
     elemen: <DetailDokumen />,
+  },
+  {
+    kunci: 'verifikator-detail-dokumen',
+    path: '/verifikator/dokumen/:id',
+    peran: 'verifikator',
+    elemen: <DetailDokumen />,
+  },
+  {
+    kunci: 'opd-detail-dokumen',
+    path: '/opd/dokumen/:id',
+    peran: 'opd',
+    elemen: <DetailDokumenOpd />,
+  },
+  {
+    kunci: 'opd-detail-perlu-perbaikan',
+    path: '/opd/perlu-perbaikan/:id',
+    peran: 'opd',
+    elemen: <DetailDokumenOpd />,
   },
 ]
 

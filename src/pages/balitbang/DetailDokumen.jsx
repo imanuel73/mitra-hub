@@ -1,32 +1,56 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import {
   ArrowLeft,
   CheckCircle2,
   Circle,
+  CircleAlert,
+  ClipboardCheck,
   Download,
   ExternalLink,
   FileText,
+  RotateCcw,
+  Send,
   XCircle,
 } from 'lucide-react'
 import PageHeader from '../../components/layout/PageHeader'
 import Button from '../../components/ui/Button'
+import Modal from '../../components/ui/Modal'
 import PesanKosong from '../../components/ui/PesanKosong'
 import PublikasiBadge from '../../components/ui/PublikasiBadge'
 import VerifikasiBadge from '../../components/ui/VerifikasiBadge'
 import useMuatData from '../../hooks/useMuatData'
+import { useAuth } from '../../context/AuthContext'
 import { ambilAksi } from '../../constants/aktivitas'
+import { CATATAN_CEPAT } from '../../constants/catatanPerbaikan'
 import { ambilJenisDokumen } from '../../constants/jenisDokumen'
 import { ambilSektor } from '../../constants/sektor'
 import { ambilTingkatAkses } from '../../constants/tingkatAkses'
 import { ambilStatus } from '../../constants/statusDokumen'
 import { detailDokumen } from '../../services/dokumenService'
+import { daftarPengguna } from '../../services/penggunaService'
 import {
+  STATUS_BOLEH_MULAI,
+  catatanPerbaikanDokumen,
   checklistDokumen,
+  kembalikanUntukPerbaikan,
+  mulaiPemeriksaan,
+  rekomendasikanLolos,
   riwayatStatusDokumen,
+  simpanHasilChecklist,
+  tugaskanVerifikator,
 } from '../../services/verifikasiService'
 import { formatTanggal, formatWaktu } from '../../utils/tanggal'
 import { cekLihatDokumen, cekUnduhDokumen } from '../../utils/aksesDokumen'
+
+const KELAS_INPUT =
+  'w-full rounded-xl border border-line bg-surface px-3.5 py-2 text-sm text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25'
+
+const TEKS_HASIL = {
+  lulus: 'Lulus',
+  gagal: 'Belum lulus',
+  null: 'Belum diperiksa',
+}
 
 function Bagian({ judul, id, children, className = '' }) {
   return (
@@ -43,14 +67,19 @@ function Bagian({ judul, id, children, className = '' }) {
   )
 }
 
-function TautanKembali() {
+function TautanKembali({ peran }) {
+  const tujuan =
+    peran === 'verifikator'
+      ? { to: '/verifikator/tugas-saya', label: 'Kembali ke tugas saya' }
+      : { to: '/balitbang/dokumen-masuk', label: 'Kembali ke dokumen masuk' }
+
   return (
     <Link
-      to="/balitbang/dokumen-masuk"
+      to={tujuan.to}
       className="inline-flex items-center gap-2 rounded-full border border-line bg-surface px-4 py-2 text-xs font-semibold text-ink transition-colors hover:bg-surface-muted"
     >
       <ArrowLeft className="size-4" strokeWidth={1.75} aria-hidden="true" />
-      Kembali ke dokumen masuk
+      {tujuan.label}
     </Link>
   )
 }
@@ -83,57 +112,210 @@ function IkonHasil({ hasil }) {
   )
 }
 
-const TEKS_HASIL = {
-  lulus: 'Lulus',
-  gagal: 'Belum lulus',
-  null: 'Belum diperiksa',
-}
-
 export default function DetailDokumen() {
   const { id } = useParams()
-  const [notifikasi, setNotifikasi] = useState('')
+  const { pengguna } = useAuth()
+  const peran = pengguna?.peran
+
+  const [versi, setVersi] = useState(0)
+  const [notifikasi, setNotifikasi] = useState(null)
+  const [sedangProses, setSedangProses] = useState(false)
+
+  const [butirEdit, setButirEdit] = useState(null)
+  const [pilihanVerifikator, setPilihanVerifikator] = useState('')
+
+  const [modalKembalikan, setModalKembalikan] = useState(false)
+  const [catatanCepat, setCatatanCepat] = useState([])
+  const [catatanBebas, setCatatanBebas] = useState('')
+  const [galatCatatan, setGalatCatatan] = useState('')
 
   const { data, memuat, galat } = useMuatData(async () => {
     const dokumen = await detailDokumen(id)
     if (!dokumen) return null
-    const [riwayat, checklist] = await Promise.all([
-      riwayatStatusDokumen(id),
-      checklistDokumen(id),
-    ])
-    return { dokumen, riwayat, checklist }
-  }, [id])
+    const [riwayat, checklist, catatanPerbaikan, daftarVerifikator] =
+      await Promise.all([
+        riwayatStatusDokumen(id),
+        checklistDokumen(id),
+        catatanPerbaikanDokumen(id),
+        peran === 'admin_balitbang'
+          ? daftarPengguna({ peran: 'verifikator', aktif: true })
+          : Promise.resolve([]),
+      ])
+    return {
+      dokumen,
+      riwayat,
+      checklist,
+      catatanPerbaikan,
+      daftarVerifikator,
+    }
+  }, [id, versi, peran])
+
+  useEffect(() => {
+    if (!data) return
+    if (peran === 'admin_balitbang') {
+      setPilihanVerifikator(data.dokumen.verifikator ?? '')
+    }
+    if (
+      peran === 'verifikator' &&
+      data.dokumen.statusVerifikasi === 'dalam_pemeriksaan' &&
+      data.dokumen.verifikator === pengguna?.nama &&
+      data.checklist
+    ) {
+      setButirEdit(
+        data.checklist.butir.map((butir) => ({
+          id: butir.id,
+          hasil: butir.hasil,
+          catatan: butir.catatan ?? '',
+        })),
+      )
+    } else {
+      setButirEdit(null)
+    }
+  }, [data, peran, pengguna?.nama])
 
   const dokumen = data?.dokumen
   const riwayat = data?.riwayat ?? []
   const checklist = data?.checklist
+  const catatanPerbaikan = data?.catatanPerbaikan ?? []
+  const daftarVerifikator = data?.daftarVerifikator ?? []
 
   const izinLihat = cekLihatDokumen(dokumen)
   const izinUnduh = cekUnduhDokumen(dokumen)
 
   const bukaPratinjau = () => {
     if (!izinLihat.boleh) {
-      setNotifikasi(izinLihat.alasan)
+      setNotifikasi({ jenis: 'galat', teks: izinLihat.alasan })
       return
     }
-    setNotifikasi(
-      'Pratinjau PDF belum tersedia di tahap prototipe. Data contoh hanya menyimpan metadata.',
-    )
+    setNotifikasi({
+      jenis: 'info',
+      teks: 'Pratinjau PDF belum tersedia di tahap prototipe. Data contoh hanya menyimpan metadata.',
+    })
   }
 
   const unduh = () => {
     if (!izinUnduh.boleh) {
-      setNotifikasi(izinUnduh.alasan)
+      setNotifikasi({ jenis: 'galat', teks: izinUnduh.alasan })
       return
     }
-    setNotifikasi(
-      'Hak unduh tersedia untuk dokumen ini. Berkas contoh belum tersedia di tahap prototipe.',
+    setNotifikasi({
+      jenis: 'info',
+      teks: 'Hak unduh tersedia untuk dokumen ini. Berkas contoh belum tersedia di tahap prototipe.',
+    })
+  }
+
+  const ubahButir = (butirId, perubahan) => {
+    setButirEdit((sebelumnya) =>
+      (sebelumnya ?? []).map((butir) =>
+        butir.id === butirId ? { ...butir, ...perubahan } : butir,
+      ),
     )
+  }
+
+  const jalankanAksi = async (aksi, pesanSukses) => {
+    setSedangProses(true)
+    try {
+      await aksi()
+      setNotifikasi({ jenis: 'sukses', teks: pesanSukses })
+      setVersi((nilai) => nilai + 1)
+    } catch (kesalahan) {
+      setNotifikasi({ jenis: 'galat', teks: kesalahan.message })
+    } finally {
+      setSedangProses(false)
+    }
+  }
+
+  const mulai = () =>
+    jalankanAksi(
+      () => mulaiPemeriksaan(id, { aktor: pengguna?.nama }),
+      'Pemeriksaan dimulai. Status dokumen menjadi Dalam Pemeriksaan.',
+    )
+
+  const simpanChecklist = async () => {
+    if (!butirEdit) return
+    await simpanHasilChecklist(id, butirEdit, { aktor: pengguna?.nama })
+  }
+
+  const tombolSimpanChecklist = () =>
+    jalankanAksi(simpanChecklist, 'Hasil checklist berhasil disimpan.')
+
+  const rekomendasikan = () =>
+    jalankanAksi(
+      async () => {
+        await simpanChecklist()
+        await rekomendasikanLolos(id, { aktor: pengguna?.nama })
+      },
+      'Rekomendasi lolos dikirim. Status dokumen menjadi Menunggu Persetujuan.',
+    )
+
+  const bukaModalKembalikan = () => {
+    setCatatanCepat([])
+    setCatatanBebas('')
+    setGalatCatatan('')
+    setModalKembalikan(true)
+  }
+
+  const kirimPerbaikan = async () => {
+    const catatan = [...catatanCepat, catatanBebas.trim()]
+      .filter(Boolean)
+      .join('\n')
+    if (!catatan) {
+      setGalatCatatan('Catatan perbaikan wajib diisi. Pilih catatan cepat atau tulis catatan.')
+      return
+    }
+    setGalatCatatan('')
+    setSedangProses(true)
+    try {
+      if (butirEdit) {
+        await simpanHasilChecklist(id, butirEdit, { aktor: pengguna?.nama })
+      }
+      await kembalikanUntukPerbaikan(id, {
+        aktor: pengguna?.nama,
+        catatan,
+      })
+      setModalKembalikan(false)
+      setNotifikasi({
+        jenis: 'sukses',
+        teks: 'Dokumen dikembalikan ke OPD. Status dokumen menjadi Perlu Perbaikan.',
+      })
+      setVersi((nilai) => nilai + 1)
+    } catch (kesalahan) {
+      setNotifikasi({ jenis: 'galat', teks: kesalahan.message })
+      setModalKembalikan(false)
+    } finally {
+      setSedangProses(false)
+    }
+  }
+
+  const simpanPenugasan = async () => {
+    if (!pilihanVerifikator) {
+      setNotifikasi({ jenis: 'galat', teks: 'Verifikator wajib dipilih.' })
+      return
+    }
+    setSedangProses(true)
+    try {
+      await tugaskanVerifikator(id, pilihanVerifikator, {
+        aktor: pengguna?.nama ?? 'Admin Balitbang',
+      })
+      setNotifikasi({
+        jenis: 'sukses',
+        teks: `Dokumen ditugaskan kepada ${pilihanVerifikator}.`,
+      })
+      setVersi((nilai) => nilai + 1)
+    } catch (kesalahan) {
+      setNotifikasi({ jenis: 'galat', teks: kesalahan.message })
+    } finally {
+      setSedangProses(false)
+    }
   }
 
   if (memuat) {
     return (
       <>
-        <PageHeader label="Dokumen Masuk" judul="Detail dokumen" />
+        <PageHeader
+          label={peran === 'verifikator' ? 'Tugas Saya' : 'Dokumen Masuk'}
+          judul="Detail dokumen"
+        />
         <div
           aria-busy="true"
           className="rounded-card border border-line bg-surface p-8 text-center text-sm text-ink-muted"
@@ -147,7 +329,10 @@ export default function DetailDokumen() {
   if (galat) {
     return (
       <>
-        <PageHeader label="Dokumen Masuk" judul="Detail dokumen" />
+        <PageHeader
+          label={peran === 'verifikator' ? 'Tugas Saya' : 'Dokumen Masuk'}
+          judul="Detail dokumen"
+        />
         <div className="rounded-card border border-red-500/30 bg-red-500/10 p-4 text-sm font-semibold text-red-700 dark:text-red-300">
           Detail dokumen gagal dimuat. Coba muat ulang halaman.
         </div>
@@ -159,9 +344,9 @@ export default function DetailDokumen() {
     return (
       <>
         <PageHeader
-          label="Dokumen Masuk"
+          label={peran === 'verifikator' ? 'Tugas Saya' : 'Dokumen Masuk'}
           judul="Detail dokumen"
-          aksi={<TautanKembali />}
+          aksi={<TautanKembali peran={peran} />}
         />
         <div className="rounded-card border border-line bg-surface">
           <PesanKosong
@@ -178,25 +363,53 @@ export default function DetailDokumen() {
   const namaBerkas =
     dokumen.berkas?.nama ?? `Dokumen ${dokumen.kode} (berkas contoh)`
 
+  const assigned =
+    peran === 'verifikator' && dokumen.verifikator === pengguna?.nama
+  const bolehMulai =
+    assigned &&
+    STATUS_BOLEH_MULAI.includes(dokumen.statusVerifikasi) &&
+    Boolean(dokumen.verifikator)
+  const sedangDiperiksa =
+    assigned && dokumen.statusVerifikasi === 'dalam_pemeriksaan' && Boolean(butirEdit)
+
+  const butirTampil = checklist?.butir?.length
+    ? checklist.butir.map((butir) => {
+        const edit = butirEdit?.find((item) => item.id === butir.id)
+        return edit ? { ...butir, ...edit } : butir
+      })
+    : []
+  const butirWajib = butirTampil.filter((butir) => butir.wajib)
+  const wajibLulus = butirWajib.filter((butir) => butir.hasil === 'lulus').length
+  const wajibTotal = checklist?.wajibTotal ?? butirWajib.length
+  const semuaWajibLulus = butirWajib.length > 0 && wajibLulus === butirWajib.length
+  const sisaWajib = butirWajib.length - wajibLulus
+
+  const warnaNotifikasi =
+    notifikasi?.jenis === 'galat'
+      ? 'border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-300'
+      : notifikasi?.jenis === 'sukses'
+        ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
+        : 'border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300'
+
   return (
     <>
       <PageHeader
-        label="Dokumen Masuk"
+        label={peran === 'verifikator' ? 'Tugas Saya' : 'Dokumen Masuk'}
         judul={dokumen.judul}
         keterangan={`${dokumen.kode} · ${dokumen.opdNama}`}
-        aksi={<TautanKembali />}
+        aksi={<TautanKembali peran={peran} />}
       />
 
-      {notifikasi && (
+      {notifikasi?.teks && (
         <div
-          role="status"
-          className="mb-4 flex items-start gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs font-semibold text-amber-700 dark:text-amber-300"
+          role={notifikasi.jenis === 'galat' ? 'alert' : 'status'}
+          className={`mb-4 flex items-start gap-2 rounded-xl border p-3 text-xs font-semibold ${warnaNotifikasi}`}
         >
           <CheckCircle2 className="size-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-          <span className="flex-1">{notifikasi}</span>
+          <span className="flex-1">{notifikasi.teks}</span>
           <button
             type="button"
-            onClick={() => setNotifikasi('')}
+            onClick={() => setNotifikasi(null)}
             className="font-bold underline underline-offset-2"
           >
             Tutup
@@ -298,63 +511,273 @@ export default function DetailDokumen() {
           </Bagian>
 
           <Bagian judul="Pemeriksaan" id="pemeriksaan-dokumen">
-            <p className="mt-1.5 text-xs leading-relaxed text-ink-muted">
-              Checklist administratif, bukan penilaian ilmiah metodologi.
-              Pengisian dan keputusan verifikasi dikerjakan pada sesi berikutnya.
-            </p>
+            <div className="mt-3 flex items-start gap-2 rounded-xl border border-blue-500/25 bg-blue-500/5 p-3 text-xs leading-relaxed text-ink-muted">
+              <CircleAlert className="mt-0.5 size-4 shrink-0 text-blue-600 dark:text-blue-400" strokeWidth={1.75} aria-hidden="true" />
+              <p>
+                Checklist ini adalah <strong className="font-semibold text-ink">pemeriksaan administratif</strong>,
+                bukan penilaian ilmiah metodologi penelitian. Verifikator tidak
+                mengubah substansi penelitian milik OPD.
+              </p>
+            </div>
+
+            {peran === 'verifikator' && !assigned && (
+              <div className="mt-4 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs font-semibold text-amber-700 dark:text-amber-300">
+                {dokumen.verifikator
+                  ? `Dokumen ini ditugaskan kepada ${dokumen.verifikator}. Anda tidak dapat memeriksanya.`
+                  : 'Dokumen ini belum ditugaskan kepada Anda. Hanya verifikator yang ditugaskan yang dapat memeriksa.'}
+              </div>
+            )}
+
+            {bolehMulai && (
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-surface-muted/40 p-4">
+                <div>
+                  <p className="text-sm font-semibold text-ink">
+                    Dokumen siap diperiksa
+                  </p>
+                  <p className="mt-0.5 text-xs leading-relaxed text-ink-muted">
+                    Mulai pemeriksaan untuk mengisi checklist dan memberi keputusan.
+                  </p>
+                </div>
+                <Button
+                  Ikon={ClipboardCheck}
+                  onClick={mulai}
+                  disabled={sedangProses}
+                >
+                  {sedangProses ? 'Memproses…' : 'Mulai Pemeriksaan'}
+                </Button>
+              </div>
+            )}
+
+            {assigned &&
+              !bolehMulai &&
+              dokumen.statusVerifikasi !== 'dalam_pemeriksaan' && (
+                <p className="mt-3 rounded-xl border border-line bg-surface-muted/40 p-3 text-xs leading-relaxed text-ink-muted">
+                  {dokumen.statusVerifikasi === 'perlu_perbaikan' &&
+                    'Dokumen sudah dikembalikan kepada OPD dan menunggu perbaikan.'}
+                  {dokumen.statusVerifikasi === 'menunggu_persetujuan' &&
+                    'Rekomendasi lolos sudah dikirim. Dokumen menunggu persetujuan Admin Balitbang.'}
+                  {!['perlu_perbaikan', 'menunggu_persetujuan'].includes(
+                    dokumen.statusVerifikasi,
+                  ) &&
+                    'Checklist hanya dapat diubah saat dokumen berstatus Dalam Pemeriksaan.'}
+                </p>
+              )}
 
             {checklist && (
               <>
                 <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-surface-muted/40 px-3.5 py-2.5">
                   <p className="text-xs font-semibold text-ink">
                     Butir wajib lulus:{' '}
-                    <span className="text-accent">
-                      {checklist.wajibLulus} dari {checklist.wajibTotal}
+                    <span className={semuaWajibLulus ? 'text-emerald-600 dark:text-emerald-400' : 'text-accent'}>
+                      {wajibLulus} dari {wajibTotal}
                     </span>
                   </p>
-                  {!checklist.sudahDiperiksa && (
-                    <span className="rounded-full bg-slate-500/10 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-slate-700 dark:text-slate-300">
-                      Belum diperiksa
-                    </span>
-                  )}
+                  <div className="flex flex-wrap gap-2">
+                    {!checklist.sudahDiperiksa && !butirEdit && (
+                      <span className="rounded-full bg-slate-500/10 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-slate-700 dark:text-slate-300">
+                        Belum diperiksa
+                      </span>
+                    )}
+                    {semuaWajibLulus && (
+                      <span className="rounded-full bg-emerald-500/10 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-emerald-700 dark:text-emerald-300">
+                        Wajib lengkap
+                      </span>
+                    )}
+                  </div>
                 </div>
 
                 <ul className="mt-4 space-y-2">
-                  {checklist.butir.map((butir) => (
-                    <li
-                      key={butir.id}
-                      className="flex items-start gap-3 rounded-xl border border-line p-3"
-                    >
-                      <span className="mt-0.5">
-                        <IkonHasil hasil={butir.hasil} />
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <p className="text-sm font-semibold text-ink">{butir.nama}</p>
-                          <span
-                            className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${
-                              butir.wajib
-                                ? 'bg-accent/10 text-accent'
-                                : 'bg-surface-muted text-ink-muted'
-                            }`}
-                          >
-                            {butir.wajib ? 'Wajib' : 'Opsional'}
+                  {butirTampil.map((butir) => {
+                    const nilaiEdit = butirEdit?.find((item) => item.id === butir.id)
+                    const hasilButir = butirEdit ? nilaiEdit?.hasil ?? null : butir.hasil
+                    return (
+                      <li
+                        key={butir.id}
+                        className="rounded-xl border border-line p-3"
+                      >
+                        <div className="flex items-start gap-3">
+                          <span className="mt-0.5">
+                            <IkonHasil hasil={hasilButir} />
                           </span>
+                          <div className="min-w-0 flex-1">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <p className="text-sm font-semibold text-ink">
+                                {butir.nama}
+                              </p>
+                              <span
+                                className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${
+                                  butir.wajib
+                                    ? 'bg-accent/10 text-accent'
+                                    : 'bg-surface-muted text-ink-muted'
+                                }`}
+                              >
+                                {butir.wajib ? 'Wajib' : 'Opsional'}
+                              </span>
+                            </div>
+                            <p className="mt-0.5 text-xs leading-relaxed text-ink-muted">
+                              {butir.keterangan}
+                            </p>
+
+                            {butirEdit ? (
+                              <div className="mt-3 space-y-2">
+                                <div
+                                  role="radiogroup"
+                                  aria-label={`Hasil ${butir.nama}`}
+                                  className="flex flex-wrap gap-2"
+                                >
+                                  {[
+                                    { nilai: 'lulus', label: 'Lulus' },
+                                    { nilai: 'gagal', label: 'Tidak lulus' },
+                                  ].map((opsi) => (
+                                    <label
+                                      key={opsi.nilai}
+                                      className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition-colors ${
+                                        hasilButir === opsi.nilai
+                                          ? opsi.nilai === 'lulus'
+                                            ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
+                                            : 'border-red-500/40 bg-red-500/10 text-red-700 dark:text-red-300'
+                                          : 'border-line text-ink-muted hover:bg-surface-muted'
+                                      }`}
+                                    >
+                                      <input
+                                        type="radio"
+                                        name={`hasil-${butir.id}`}
+                                        value={opsi.nilai}
+                                        checked={hasilButir === opsi.nilai}
+                                        onChange={() =>
+                                          ubahButir(butir.id, { hasil: opsi.nilai })
+                                        }
+                                        className="size-3.5 accent-accent"
+                                      />
+                                      {opsi.label}
+                                    </label>
+                                  ))}
+                                </div>
+                                <input
+                                  type="text"
+                                  value={nilaiEdit?.catatan ?? ''}
+                                  onChange={(event) =>
+                                    ubahButir(butir.id, { catatan: event.target.value })
+                                  }
+                                  maxLength={300}
+                                  aria-label={`Catatan singkat untuk ${butir.nama}`}
+                                  placeholder="Catatan singkat untuk butir ini (opsional)"
+                                  className={KELAS_INPUT}
+                                />
+                              </div>
+                            ) : (
+                              <>
+                                <p className="mt-1 text-[11px] font-semibold text-ink-muted">
+                                  {TEKS_HASIL[String(hasilButir)] ?? 'Belum diperiksa'}
+                                </p>
+                                {butir.catatan && (
+                                  <p className="mt-1 text-xs text-ink">
+                                    Catatan: {butir.catatan}
+                                  </p>
+                                )}
+                              </>
+                            )}
+                          </div>
                         </div>
-                        <p className="mt-0.5 text-xs leading-relaxed text-ink-muted">
-                          {butir.keterangan}
+                      </li>
+                    )
+                  })}
+                </ul>
+
+                {sedangDiperiksa && (
+                  <div className="mt-4 rounded-xl border border-line bg-surface-muted/30 p-4">
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div className="min-w-0 flex-1">
+                        <p className="text-sm font-semibold text-ink">
+                          Keputusan pemeriksaan
                         </p>
-                        <p className="mt-1 text-[11px] font-semibold text-ink-muted">
-                          {TEKS_HASIL[String(butir.hasil)] ?? 'Belum diperiksa'}
+                        <p className="mt-0.5 text-xs leading-relaxed text-ink-muted">
+                          {semuaWajibLulus
+                            ? 'Semua butir wajib sudah lulus. Anda dapat merekomendasikan lolos atau mengembalikan dokumen untuk perbaikan.'
+                            : `Rekomendasi lolos belum tersedia. Masih ada ${sisaWajib} butir wajib yang belum lulus.`}
                         </p>
                       </div>
-                    </li>
-                  ))}
-                </ul>
+                      <Button
+                        varian="halus"
+                        ukuran="kecil"
+                        onClick={tombolSimpanChecklist}
+                        disabled={sedangProses}
+                      >
+                        {sedangProses ? 'Memproses…' : 'Simpan checklist'}
+                      </Button>
+                    </div>
+
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      <Button
+                        Ikon={Send}
+                        onClick={rekomendasikan}
+                        disabled={sedangProses || !semuaWajibLulus}
+                        title={
+                          semuaWajibLulus
+                            ? 'Rekomendasikan dokumen lolos ke tahap persetujuan'
+                            : 'Semua butir wajib harus lulus sebelum rekomendasi lolos dapat diberikan.'
+                        }
+                      >
+                        Rekomendasikan Lolos
+                      </Button>
+                      <Button
+                        varian="kedua"
+                        Ikon={RotateCcw}
+                        onClick={bukaModalKembalikan}
+                        disabled={sedangProses}
+                      >
+                        Kembalikan untuk Perbaikan
+                      </Button>
+                    </div>
+                    {!semuaWajibLulus && (
+                      <p className="mt-2 text-xs text-ink-muted">
+                        Tombol Rekomendasikan Lolos nonaktif sampai semua butir
+                        wajib lulus.
+                      </p>
+                    )}
+                  </div>
+                )}
               </>
             )}
 
-            {dokumen.catatanVerifikasi && (
+            {catatanPerbaikan.length > 0 && (
+              <div className="mt-4">
+                <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-ink-muted">
+                  Catatan perbaikan
+                </p>
+                <ul className="mt-2 space-y-2">
+                  {catatanPerbaikan.map((catatan) => (
+                    <li
+                      key={catatan.id}
+                      className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-[11px] font-semibold text-amber-700 dark:text-amber-300">
+                          {catatan.oleh}
+                        </span>
+                        <span className="text-[11px] text-ink-muted">
+                          {formatWaktu(catatan.waktu)}
+                        </span>
+                      </div>
+                      <p className="mt-1 whitespace-pre-line text-sm leading-relaxed text-ink">
+                        {catatan.isi}
+                      </p>
+                      <span
+                        className={`mt-1.5 inline-flex rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${
+                          catatan.status === 'terbuka'
+                            ? 'bg-amber-500/15 text-amber-800 dark:text-amber-200'
+                            : 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
+                        }`}
+                      >
+                        {catatan.status === 'terbuka' ? 'Menunggu perbaikan OPD' : 'Sudah ditindaklanjuti'}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {dokumen.catatanVerifikasi && catatanPerbaikan.length === 0 && (
               <div className="mt-4 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3">
                 <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-amber-700 dark:text-amber-300">
                   Catatan verifikator
@@ -399,6 +822,45 @@ export default function DetailDokumen() {
               </div>
             </dl>
           </Bagian>
+
+          {peran === 'admin_balitbang' && (
+            <Bagian judul="Penugasan verifikator" id="penugasan-verifikator">
+              <p className="mt-1.5 text-xs leading-relaxed text-ink-muted">
+                Pilih verifikator yang akan memeriksa dokumen ini. Dokumen
+                muncul di daftar Tugas Saya verifikator tersebut.
+              </p>
+              <label
+                htmlFor="pilih-verifikator"
+                className="mt-3 mb-1.5 block text-[11px] font-bold uppercase tracking-[0.12em] text-ink-muted"
+              >
+                Verifikator
+              </label>
+              <select
+                id="pilih-verifikator"
+                value={pilihanVerifikator}
+                onChange={(event) => setPilihanVerifikator(event.target.value)}
+                className="w-full cursor-pointer rounded-xl border border-line bg-surface px-3.5 py-2.5 text-sm text-ink focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25"
+              >
+                <option value="">Belum ditugaskan</option>
+                {daftarVerifikator.map((item) => (
+                  <option key={item.email} value={item.nama}>
+                    {item.nama}
+                  </option>
+                ))}
+              </select>
+              <Button
+                className="mt-3 w-full"
+                onClick={simpanPenugasan}
+                disabled={
+                  sedangProses ||
+                  !pilihanVerifikator ||
+                  pilihanVerifikator === dokumen.verifikator
+                }
+              >
+                {sedangProses ? 'Menyimpan…' : 'Simpan penugasan'}
+              </Button>
+            </Bagian>
+          )}
 
           <Bagian judul="Informasi akses" id="informasi-akses">
             <dl className="mt-3 space-y-3 text-sm">
@@ -471,6 +933,103 @@ export default function DetailDokumen() {
           </Bagian>
         </div>
       </div>
+
+      <Modal
+        terbuka={modalKembalikan}
+        onTutup={() => setModalKembalikan(false)}
+        judul="Kembalikan untuk perbaikan"
+        keterangan={`${dokumen.kode} · ${dokumen.judul}`}
+        lebar="max-w-xl"
+        aksi={
+          <>
+            <Button
+              varian="kedua"
+              onClick={() => setModalKembalikan(false)}
+              disabled={sedangProses}
+            >
+              Batal
+            </Button>
+            <Button
+              Ikon={RotateCcw}
+              onClick={kirimPerbaikan}
+              disabled={sedangProses}
+            >
+              {sedangProses ? 'Mengirim…' : 'Kembalikan untuk perbaikan'}
+            </Button>
+          </>
+        }
+      >
+        <div className="space-y-3">
+          <div>
+            <p className="text-sm font-semibold text-ink">
+              Catatan cepat <span className="text-accent">*</span>
+            </p>
+            <p className="mt-0.5 text-xs text-ink-muted">
+              Pilih satu atau lebih catatan yang sesuai. Catatan perbaikan wajib diisi.
+            </p>
+            <div className="mt-2 space-y-2">
+              {CATATAN_CEPAT.map((catatan) => {
+                const dicentang = catatanCepat.includes(catatan)
+                return (
+                  <label
+                    key={catatan}
+                    className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-line bg-surface p-2.5 text-sm text-ink transition-colors hover:bg-surface-muted/50"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={dicentang}
+                      onChange={(event) => {
+                        setGalatCatatan('')
+                        setCatatanCepat((sebelumnya) =>
+                          event.target.checked
+                            ? [...sebelumnya, catatan]
+                            : sebelumnya.filter((item) => item !== catatan),
+                        )
+                      }}
+                      className="mt-0.5 size-4 shrink-0 accent-accent"
+                    />
+                    <span>{catatan}</span>
+                  </label>
+                )
+              })}
+            </div>
+          </div>
+
+          <div>
+            <label
+              htmlFor="catatan-perbaikan-bebas"
+              className="mb-1.5 block text-sm font-semibold text-ink"
+            >
+              Catatan tambahan
+            </label>
+            <textarea
+              id="catatan-perbaikan-bebas"
+              rows={4}
+              value={catatanBebas}
+              onChange={(event) => {
+                setCatatanBebas(event.target.value)
+                setGalatCatatan('')
+              }}
+              placeholder="Tulis catatan perbaikan yang lebih rinci untuk OPD…"
+              className={KELAS_INPUT}
+            />
+          </div>
+
+          {galatCatatan && (
+            <p
+              role="alert"
+              className="rounded-xl border border-red-500/30 bg-red-500/10 p-2.5 text-xs font-semibold text-red-700 dark:text-red-300"
+            >
+              {galatCatatan}
+            </p>
+          )}
+
+          <p className="text-xs leading-relaxed text-ink-muted">
+            Setelah dikembalikan, status dokumen menjadi Perlu Perbaikan dan OPD
+            dapat memperbaiki metadata atau mengunggah ulang berkas.
+          </p>
+        </div>
+      </Modal>
     </>
   )
 }
