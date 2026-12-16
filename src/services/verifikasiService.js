@@ -49,7 +49,7 @@ function pastikanRiwayat(dokumen) {
   return RIWAYAT_TERSIMPAN[dokumen.id]
 }
 
-function catatPerubahanStatus(
+export function catatPerubahanStatus(
   dokumen,
   { statusBaru, aksi, aktor, peran, keterangan },
 ) {

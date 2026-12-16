@@ -3,6 +3,7 @@ import { ThemeProvider } from './context/ThemeContext'
 import { AuthProvider, useAuth } from './context/AuthContext'
 import AppShell from './components/layout/AppShell'
 import Masuk from './pages/Masuk'
+import AksesDitolak from './pages/AksesDitolak'
 import { PERAN } from './constants/peran'
 import { RUTE_TAMBAHAN, daftarRute } from './routes/routes'
 import { BatasiPeran, PerluMasuk } from './routes/PenjagaRute'
@@ -51,6 +52,7 @@ export default function App() {
           <Routes>
             <Route path="/" element={<HalamanAwal />} />
             <Route path="/masuk" element={<Masuk />} />
+            <Route path="/akses-ditolak" element={<AksesDitolak />} />
             <Route
               element={
                 <PerluMasuk>
@@ -63,7 +65,9 @@ export default function App() {
                   key={rute.kunci}
                   path={rute.path}
                   element={
-                    <BatasiPeran peran={rute.peran}>{rute.elemen}</BatasiPeran>
+                    <BatasiPeran peran={rute.peran} tolakKe={rute.tolakKe}>
+                      {rute.elemen}
+                    </BatasiPeran>
                   }
                 />
               ))}

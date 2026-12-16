@@ -41,7 +41,13 @@ function sebarWaktu(waktuAwal, jumlah) {
 }
 
 export function riwayatStatusContoh(dokumen) {
-  const langkah = LANGKAH_PER_STATUS[dokumen.statusVerifikasi] ?? []
+  const langkah = [...(LANGKAH_PER_STATUS[dokumen.statusVerifikasi] ?? [])]
+  if (
+    dokumen.statusPublikasi === 'dipublikasikan' &&
+    !langkah.includes('publikasi')
+  ) {
+    langkah.push('publikasi')
+  }
   const waktu = sebarWaktu(dokumen.tanggalUnggah, langkah.length)
   const pengunggah = dokumen.pengunggah || 'Operator OPD'
   const verifikator = dokumen.verifikator || 'Budi Santoso'

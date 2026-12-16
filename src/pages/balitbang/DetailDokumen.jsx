@@ -9,6 +9,7 @@ import {
   Download,
   ExternalLink,
   FileText,
+  Globe,
   RotateCcw,
   Send,
   XCircle,
@@ -22,6 +23,7 @@ import VerifikasiBadge from '../../components/ui/VerifikasiBadge'
 import useMuatData from '../../hooks/useMuatData'
 import { useAuth } from '../../context/AuthContext'
 import { ambilAksi } from '../../constants/aktivitas'
+import { PERAN_PERSETUJUAN } from '../../constants/peran'
 import { CATATAN_CEPAT } from '../../constants/catatanPerbaikan'
 import { ambilJenisDokumen } from '../../constants/jenisDokumen'
 import { ambilSektor } from '../../constants/sektor'
@@ -40,6 +42,11 @@ import {
   simpanHasilChecklist,
   tugaskanVerifikator,
 } from '../../services/verifikasiService'
+import {
+  kembalikanDariPersetujuan,
+  publikasikanDokumen,
+  setujuiPublikasi,
+} from '../../services/persetujuanService'
 import { formatTanggal, formatWaktu } from '../../utils/tanggal'
 import { cekLihatDokumen, cekUnduhDokumen } from '../../utils/aksesDokumen'
 
@@ -67,11 +74,23 @@ function Bagian({ judul, id, children, className = '' }) {
   )
 }
 
-function TautanKembali({ peran }) {
-  const tujuan =
-    peran === 'verifikator'
-      ? { to: '/verifikator/tugas-saya', label: 'Kembali ke tugas saya' }
-      : { to: '/balitbang/dokumen-masuk', label: 'Kembali ke dokumen masuk' }
+function TautanKembali({ peran, statusVerifikasi }) {
+  let tujuan
+  if (peran === 'verifikator') {
+    tujuan = { to: '/verifikator/tugas-saya', label: 'Kembali ke tugas saya' }
+  } else if (statusVerifikasi === 'menunggu_persetujuan') {
+    tujuan = {
+      to: '/balitbang/menunggu-persetujuan',
+      label: 'Kembali ke menunggu persetujuan',
+    }
+  } else if (statusVerifikasi === 'terverifikasi') {
+    tujuan = {
+      to: '/balitbang/terverifikasi',
+      label: 'Kembali ke dokumen terverifikasi',
+    }
+  } else {
+    tujuan = { to: '/balitbang/dokumen-masuk', label: 'Kembali ke dokumen masuk' }
+  }
 
   return (
     <Link
@@ -128,6 +147,11 @@ export default function DetailDokumen() {
   const [catatanCepat, setCatatanCepat] = useState([])
   const [catatanBebas, setCatatanBebas] = useState('')
   const [galatCatatan, setGalatCatatan] = useState('')
+
+  const [konfirmasi, setKonfirmasi] = useState(null)
+  const [modalKembalikanAdmin, setModalKembalikanAdmin] = useState(false)
+  const [catatanAdmin, setCatatanAdmin] = useState('')
+  const [galatAdmin, setGalatAdmin] = useState('')
 
   const { data, memuat, galat } = useMuatData(async () => {
     const dokumen = await detailDokumen(id)
@@ -287,6 +311,75 @@ export default function DetailDokumen() {
     }
   }
 
+  const jalankanPersetujuan = async (jenis) => {
+    setSedangProses(true)
+    try {
+      if (jenis === 'setujui') {
+        await setujuiPublikasi(id, {
+          aktor: pengguna?.nama,
+          peran: pengguna?.peran,
+          opd: pengguna?.opd,
+        })
+        setNotifikasi({
+          jenis: 'sukses',
+          teks: 'Dokumen disetujui. Status verifikasi menjadi Terverifikasi. Dokumen siap dipublikasikan.',
+        })
+      } else {
+        await publikasikanDokumen(id, {
+          aktor: pengguna?.nama,
+          peran: pengguna?.peran,
+          opd: pengguna?.opd,
+        })
+        setNotifikasi({
+          jenis: 'sukses',
+          teks: 'Dokumen dipublikasikan dan tersedia di repository sesuai hak akses.',
+        })
+      }
+      setKonfirmasi(null)
+      setVersi((nilai) => nilai + 1)
+    } catch (kesalahan) {
+      setNotifikasi({ jenis: 'galat', teks: kesalahan.message })
+      setKonfirmasi(null)
+    } finally {
+      setSedangProses(false)
+    }
+  }
+
+  const bukaKembalikanAdmin = () => {
+    setCatatanAdmin('')
+    setGalatAdmin('')
+    setModalKembalikanAdmin(true)
+  }
+
+  const kirimKembalikanAdmin = async () => {
+    const isi = catatanAdmin.trim()
+    if (!isi) {
+      setGalatAdmin('Catatan perbaikan wajib diisi.')
+      return
+    }
+    setGalatAdmin('')
+    setSedangProses(true)
+    try {
+      await kembalikanDariPersetujuan(id, {
+        aktor: pengguna?.nama,
+        peran: pengguna?.peran,
+        opd: pengguna?.opd,
+        catatan: isi,
+      })
+      setModalKembalikanAdmin(false)
+      setNotifikasi({
+        jenis: 'sukses',
+        teks: 'Dokumen dikembalikan ke OPD. Status dokumen menjadi Perlu Perbaikan.',
+      })
+      setVersi((nilai) => nilai + 1)
+    } catch (kesalahan) {
+      setNotifikasi({ jenis: 'galat', teks: kesalahan.message })
+      setModalKembalikanAdmin(false)
+    } finally {
+      setSedangProses(false)
+    }
+  }
+
   const simpanPenugasan = async () => {
     if (!pilihanVerifikator) {
       setNotifikasi({ jenis: 'galat', teks: 'Verifikator wajib dipilih.' })
@@ -360,6 +453,14 @@ export default function DetailDokumen() {
 
   const status = ambilStatus(dokumen.statusVerifikasi)
   const akses = ambilTingkatAkses(dokumen.tingkatAkses)
+  const labelHalaman =
+    peran === 'verifikator'
+      ? 'Tugas Saya'
+      : dokumen.statusVerifikasi === 'menunggu_persetujuan'
+        ? 'Menunggu Persetujuan'
+        : dokumen.statusVerifikasi === 'terverifikasi'
+          ? 'Dokumen Terverifikasi'
+          : 'Dokumen Masuk'
   const namaBerkas =
     dokumen.berkas?.nama ?? `Dokumen ${dokumen.kode} (berkas contoh)`
 
@@ -394,10 +495,15 @@ export default function DetailDokumen() {
   return (
     <>
       <PageHeader
-        label={peran === 'verifikator' ? 'Tugas Saya' : 'Dokumen Masuk'}
+        label={labelHalaman}
         judul={dokumen.judul}
         keterangan={`${dokumen.kode} · ${dokumen.opdNama}`}
-        aksi={<TautanKembali peran={peran} />}
+        aksi={
+          <TautanKembali
+            peran={peran}
+            statusVerifikasi={dokumen.statusVerifikasi}
+          />
+        }
       />
 
       {notifikasi?.teks && (
@@ -823,6 +929,94 @@ export default function DetailDokumen() {
             </dl>
           </Bagian>
 
+          {PERAN_PERSETUJUAN.includes(peran) &&
+            ['menunggu_persetujuan', 'terverifikasi'].includes(
+              dokumen.statusVerifikasi,
+            ) && (
+              <Bagian judul="Persetujuan publikasi" id="persetujuan-publikasi">
+                {dokumen.statusVerifikasi === 'menunggu_persetujuan' && (
+                  <>
+                    <p className="mt-1.5 text-xs leading-relaxed text-ink-muted">
+                      Verifikator sudah merekomendasikan dokumen ini lolos.
+                      Periksa hasil pemeriksaan, lalu setujui publikasi atau
+                      kembalikan untuk perbaikan.
+                    </p>
+                    <dl className="mt-3 space-y-2 text-xs">
+                      <div className="flex items-center justify-between gap-3">
+                        <dt className="text-ink-muted">Butir wajib lulus</dt>
+                        <dd className="font-semibold text-emerald-700 dark:text-emerald-300">
+                          {wajibLulus} dari {wajibTotal}
+                        </dd>
+                      </div>
+                      <div className="flex items-center justify-between gap-3">
+                        <dt className="text-ink-muted">Verifikator</dt>
+                        <dd className="text-right font-semibold text-ink">
+                          {dokumen.verifikator ?? '—'}
+                        </dd>
+                      </div>
+                    </dl>
+                    <Button
+                      className="mt-4 w-full"
+                      Ikon={CheckCircle2}
+                      onClick={() => setKonfirmasi('setujui')}
+                      disabled={sedangProses}
+                    >
+                      Setujui Publikasi
+                    </Button>
+                    <Button
+                      varian="kedua"
+                      className="mt-2 w-full"
+                      Ikon={RotateCcw}
+                      onClick={bukaKembalikanAdmin}
+                      disabled={sedangProses}
+                    >
+                      Kembalikan untuk Perbaikan
+                    </Button>
+                    <p className="mt-2 text-[11px] leading-relaxed text-ink-muted">
+                      Persetujuan mengubah status verifikasi menjadi
+                      Terverifikasi. Publikasi dilakukan terpisah.
+                    </p>
+                  </>
+                )}
+
+                {dokumen.statusVerifikasi === 'terverifikasi' &&
+                  dokumen.statusPublikasi === 'belum_dipublikasikan' && (
+                    <>
+                      <p className="mt-1.5 text-xs leading-relaxed text-ink-muted">
+                        Dokumen sudah terverifikasi. Publikasikan agar tampil di
+                        repository sesuai hak akses.
+                      </p>
+                      <p className="mt-2 rounded-xl border border-line bg-surface-muted/40 p-2.5 text-xs text-ink">
+                        Status akses: <strong className="font-semibold">{akses?.nama ?? '—'}</strong>
+                        {!dokumen.izinUnduh && ' · unduhan tidak diizinkan'}
+                      </p>
+                      <Button
+                        className="mt-4 w-full"
+                        Ikon={Globe}
+                        onClick={() => setKonfirmasi('publikasi')}
+                        disabled={sedangProses}
+                      >
+                        Publikasikan
+                      </Button>
+                    </>
+                  )}
+
+                {dokumen.statusVerifikasi === 'terverifikasi' &&
+                  dokumen.statusPublikasi === 'dipublikasikan' && (
+                    <div className="mt-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs leading-relaxed text-emerald-700 dark:text-emerald-300">
+                      <p className="font-semibold">Dokumen sudah dipublikasikan.</p>
+                      <p className="mt-0.5">
+                        Tersedia di repository sesuai status akses
+                        {akses?.nama ? `: ${akses.nama}` : ''}.
+                        {dokumen.tanggalPublikasi
+                          ? ` Dipublikasikan ${formatWaktu(dokumen.tanggalPublikasi)}.`
+                          : ''}
+                      </p>
+                    </div>
+                  )}
+              </Bagian>
+            )}
+
           {peran === 'admin_balitbang' && (
             <Bagian judul="Penugasan verifikator" id="penugasan-verifikator">
               <p className="mt-1.5 text-xs leading-relaxed text-ink-muted">
@@ -933,6 +1127,110 @@ export default function DetailDokumen() {
           </Bagian>
         </div>
       </div>
+
+      <Modal
+        terbuka={Boolean(konfirmasi)}
+        onTutup={() => setKonfirmasi(null)}
+        judul={
+          konfirmasi === 'setujui'
+            ? 'Setujui publikasi dokumen'
+            : 'Publikasikan dokumen'
+        }
+        keterangan={`${dokumen.kode} · ${dokumen.judul}`}
+        aksi={
+          <>
+            <Button
+              varian="kedua"
+              onClick={() => setKonfirmasi(null)}
+              disabled={sedangProses}
+            >
+              Batal
+            </Button>
+            <Button
+              Ikon={konfirmasi === 'setujui' ? CheckCircle2 : Globe}
+              onClick={() => jalankanPersetujuan(konfirmasi)}
+              disabled={sedangProses}
+            >
+              {sedangProses
+                ? 'Memproses…'
+                : konfirmasi === 'setujui'
+                  ? 'Setujui Publikasi'
+                  : 'Publikasikan'}
+            </Button>
+          </>
+        }
+      >
+        <p className="text-sm leading-relaxed text-ink">
+          {konfirmasi === 'setujui'
+            ? 'Dokumen akan ditandai Terverifikasi. Status publikasi tetap Belum Dipublikasikan sampai Anda menayangkannya.'
+            : 'Dokumen akan ditayangkan di repository sesuai status akses dan izin unduh OPD.'}
+        </p>
+        {konfirmasi === 'publikasi' && (
+          <p className="mt-2 rounded-xl border border-line bg-surface-muted/40 p-2.5 text-xs text-ink-muted">
+            Status akses: {akses?.nama ?? '—'}.
+          </p>
+        )}
+      </Modal>
+
+      <Modal
+        terbuka={modalKembalikanAdmin}
+        onTutup={() => setModalKembalikanAdmin(false)}
+        judul="Kembalikan untuk perbaikan"
+        keterangan={`${dokumen.kode} · ${dokumen.judul}`}
+        lebar="max-w-xl"
+        aksi={
+          <>
+            <Button
+              varian="kedua"
+              onClick={() => setModalKembalikanAdmin(false)}
+              disabled={sedangProses}
+            >
+              Batal
+            </Button>
+            <Button
+              Ikon={RotateCcw}
+              onClick={kirimKembalikanAdmin}
+              disabled={sedangProses}
+            >
+              {sedangProses ? 'Mengirim…' : 'Kembalikan untuk perbaikan'}
+            </Button>
+          </>
+        }
+      >
+        <div className="space-y-3">
+          <div>
+            <label
+              htmlFor="catatan-perbaikan-admin"
+              className="mb-1.5 block text-sm font-semibold text-ink"
+            >
+              Catatan perbaikan <span className="text-accent">*</span>
+            </label>
+            <textarea
+              id="catatan-perbaikan-admin"
+              rows={4}
+              value={catatanAdmin}
+              onChange={(event) => {
+                setCatatanAdmin(event.target.value)
+                setGalatAdmin('')
+              }}
+              placeholder="Tulis catatan perbaikan untuk OPD…"
+              className={KELAS_INPUT}
+            />
+          </div>
+          {galatAdmin && (
+            <p
+              role="alert"
+              className="rounded-xl border border-red-500/30 bg-red-500/10 p-2.5 text-xs font-semibold text-red-700 dark:text-red-300"
+            >
+              {galatAdmin}
+            </p>
+          )}
+          <p className="text-xs leading-relaxed text-ink-muted">
+            Setelah dikembalikan, status dokumen menjadi Perlu Perbaikan dan OPD
+            dapat memperbaiki metadata atau mengunggah ulang berkas.
+          </p>
+        </div>
+      </Modal>
 
       <Modal
         terbuka={modalKembalikan}

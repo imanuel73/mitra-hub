@@ -12,6 +12,14 @@ export default function Modal({
 }) {
   const panelRef = useRef(null)
   const fokusSebelumnya = useRef(null)
+  // Simpan callback terbaru di ref agar effect fokus tidak dijalankan ulang
+  // setiap render induk. Tanpa ini, perubahan state ketikan pada textarea
+  // membuat modal mengambil alih fokus dan ketikan terputus.
+  const onTutupRef = useRef(onTutup)
+
+  useEffect(() => {
+    onTutupRef.current = onTutup
+  })
 
   useEffect(() => {
     if (!terbuka) return undefined
@@ -20,7 +28,7 @@ export default function Modal({
     panelRef.current?.focus()
 
     const tanganiTombol = (event) => {
-      if (event.key === 'Escape') onTutup?.()
+      if (event.key === 'Escape') onTutupRef.current?.()
     }
     document.addEventListener('keydown', tanganiTombol)
     const overflowSebelumnya = document.body.style.overflow
@@ -31,7 +39,7 @@ export default function Modal({
       document.body.style.overflow = overflowSebelumnya
       fokusSebelumnya.current?.focus?.()
     }
-  }, [terbuka, onTutup])
+  }, [terbuka])
 
   if (!terbuka) return null
 

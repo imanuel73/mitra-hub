@@ -1,4 +1,8 @@
 import { PERAN, DAFTAR_PERAN, MENU_PER_PERAN } from '../constants/menu'
+import {
+  PERAN_PERSETUJUAN,
+  PATH_AKSES_DITOLAK,
+} from '../constants/peran'
 import PlaceholderPage from '../components/layout/PlaceholderPage'
 import DashboardSuperAdmin from '../pages/admin/Dashboard'
 import DashboardBalitbang from '../pages/balitbang/Dashboard'
@@ -11,6 +15,8 @@ import DetailDokumen from '../pages/balitbang/DetailDokumen'
 import TugasSaya from '../pages/verifikator/TugasSaya'
 import PerluPerbaikan from '../pages/opd/PerluPerbaikan'
 import DetailDokumenOpd from '../pages/opd/DetailDokumenOpd'
+import MenungguPersetujuan from '../pages/balitbang/MenungguPersetujuan'
+import DokumenTerverifikasi from '../pages/balitbang/DokumenTerverifikasi'
 import Komponen from '../pages/Komponen'
 
 // Halaman fitur per id menu. Id yang belum punya halaman memakai PlaceholderPage.
@@ -21,15 +27,24 @@ const HALAMAN_KHUSUS = {
   'verifikator-tugas-saya': <TugasSaya />,
   'verifikator-verifikasi': <TugasSaya />,
   'admin_balitbang-dokumen-masuk': <DokumenMasuk />,
+  'admin_balitbang-menunggu-persetujuan': <MenungguPersetujuan />,
+  'admin_balitbang-terverifikasi': <DokumenTerverifikasi />,
   'admin-komponen': <Komponen />,
 }
+
+// Halaman persetujuan: khusus Admin Balitbang dan Super Admin.
+const KUNCI_HALAMAN_PERSETUJUAN = [
+  'admin_balitbang-menunggu-persetujuan',
+  'admin_balitbang-terverifikasi',
+]
 
 // Rute di luar menu, tetap dijaga oleh perannya.
 export const RUTE_TAMBAHAN = [
   {
     kunci: 'admin_balitbang-detail-dokumen',
     path: '/balitbang/dokumen/:id',
-    peran: 'admin_balitbang',
+    peran: PERAN_PERSETUJUAN,
+    tolakKe: PATH_AKSES_DITOLAK,
     elemen: <DetailDokumen />,
   },
   {
@@ -76,10 +91,14 @@ export const daftarRute = DAFTAR_PERAN.flatMap((peran) =>
           />
         )
 
+      const kunci = `${peran.kunci}-${item.id}`
+      const halamanPersetujuan = KUNCI_HALAMAN_PERSETUJUAN.includes(kunci)
+
       return {
-        kunci: `${peran.kunci}-${item.id}`,
+        kunci,
         path: item.path,
-        peran: peran.kunci,
+        peran: halamanPersetujuan ? PERAN_PERSETUJUAN : peran.kunci,
+        tolakKe: halamanPersetujuan ? PATH_AKSES_DITOLAK : undefined,
         elemen,
       }
     }),

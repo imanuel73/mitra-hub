@@ -41,6 +41,21 @@ export const PERAN = {
 
 export const DAFTAR_PERAN = Object.values(PERAN)
 
+// Peran yang berwenang membuka halaman persetujuan publikasi.
+export const PERAN_PERSETUJUAN = ['admin_balitbang', 'super_admin']
+
+// Alamat halaman penolakan akses.
+export const PATH_AKSES_DITOLAK = '/akses-ditolak'
+
+// Alamat halaman persetujuan (termasuk detail dokumen Balitbang).
+export function butuhPeranPersetujuan(pathname) {
+  return (
+    pathname === '/balitbang/menunggu-persetujuan' ||
+    pathname === '/balitbang/terverifikasi' ||
+    pathname.startsWith('/balitbang/dokumen/')
+  )
+}
+
 // Peran default saat aplikasi dibuka.
 export const PERAN_DEFAULT = 'admin_balitbang'
 
