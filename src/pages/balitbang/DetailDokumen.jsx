@@ -322,7 +322,7 @@ export default function DetailDokumen() {
         })
         setNotifikasi({
           jenis: 'sukses',
-          teks: 'Dokumen disetujui. Status verifikasi menjadi Terverifikasi. Dokumen siap dipublikasikan.',
+          teks: 'Dokumen disetujui dan langsung dipublikasikan. Dokumen tersedia di repository sesuai hak akses.',
         })
       } else {
         await publikasikanDokumen(id, {
@@ -974,7 +974,8 @@ export default function DetailDokumen() {
                     </Button>
                     <p className="mt-2 text-[11px] leading-relaxed text-ink-muted">
                       Persetujuan mengubah status verifikasi menjadi
-                      Terverifikasi. Publikasi dilakukan terpisah.
+                      Terverifikasi dan langsung menayangkan dokumen ke
+                      repository sesuai hak akses.
                     </p>
                   </>
                 )}
@@ -1162,7 +1163,7 @@ export default function DetailDokumen() {
       >
         <p className="text-sm leading-relaxed text-ink">
           {konfirmasi === 'setujui'
-            ? 'Dokumen akan ditandai Terverifikasi. Status publikasi tetap Belum Dipublikasikan sampai Anda menayangkannya.'
+            ? 'Dokumen akan ditandai Terverifikasi dan langsung ditayangkan di repository sesuai status akses dan izin unduh OPD.'
             : 'Dokumen akan ditayangkan di repository sesuai status akses dan izin unduh OPD.'}
         </p>
         {konfirmasi === 'publikasi' && (

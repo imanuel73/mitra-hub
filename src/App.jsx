@@ -1,9 +1,12 @@
-import { BrowserRouter, Link, Navigate, Route, Routes } from 'react-router-dom'
+import { BrowserRouter, Link, Route, Routes } from 'react-router-dom'
 import { ThemeProvider } from './context/ThemeContext'
 import { AuthProvider, useAuth } from './context/AuthContext'
 import AppShell from './components/layout/AppShell'
 import Masuk from './pages/Masuk'
 import AksesDitolak from './pages/AksesDitolak'
+import Beranda from './pages/Beranda'
+import Repository from './pages/Repository'
+import DetailRepository from './pages/DetailRepository'
 import { PERAN } from './constants/peran'
 import { RUTE_TAMBAHAN, daftarRute } from './routes/routes'
 import { BatasiPeran, PerluMasuk } from './routes/PenjagaRute'
@@ -33,24 +36,15 @@ function HalamanTidakDitemukan() {
   )
 }
 
-// Alamat akar: arahkan ke dashboard sesuai sesi, atau ke halaman masuk.
-function HalamanAwal() {
-  const { pengguna } = useAuth()
-  return (
-    <Navigate
-      to={pengguna ? PERAN[pengguna.peran].dashboardPath : '/masuk'}
-      replace
-    />
-  )
-}
-
 export default function App() {
   return (
     <ThemeProvider>
       <AuthProvider>
         <BrowserRouter>
           <Routes>
-            <Route path="/" element={<HalamanAwal />} />
+            <Route path="/" element={<Beranda />} />
+            <Route path="/repository" element={<Repository />} />
+            <Route path="/repository/:id" element={<DetailRepository />} />
             <Route path="/masuk" element={<Masuk />} />
             <Route path="/akses-ditolak" element={<AksesDitolak />} />
             <Route

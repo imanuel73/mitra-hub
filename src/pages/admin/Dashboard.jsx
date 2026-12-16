@@ -1,26 +1,35 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   ArrowRight,
   Building2,
   Files,
   History,
+  RotateCcw,
   ShieldCheck,
   Users,
 } from 'lucide-react'
 import PageHeader from '../../components/layout/PageHeader'
+import Button from '../../components/ui/Button'
 import KartuStatistik from '../../components/ui/KartuStatistik'
+import Modal from '../../components/ui/Modal'
 import useMuatData from '../../hooks/useMuatData'
 import { MENU_PER_PERAN } from '../../constants/menu'
 import { jumlahAktivitasHariIni } from '../../services/aktivitasService'
 import { statistikDokumen } from '../../services/dokumenService'
 import { daftarOpd } from '../../services/opdService'
 import { statistikPengguna } from '../../services/penggunaService'
+import { aturUlangDataContoh } from '../../services/penyimpananContoh'
 
 const pintasan = MENU_PER_PERAN.super_admin
   .flatMap((grup) => grup.item)
   .filter((item) => item.id !== 'dashboard')
 
 export default function DashboardSuperAdmin() {
+  const [versi, setVersi] = useState(0)
+  const [modalReset, setModalReset] = useState(false)
+  const [notifikasi, setNotifikasi] = useState('')
+
   const { data, memuat } = useMuatData(async () => {
     const [pengguna, opd, dokumen, aktivitasHariIni] = await Promise.all([
       statistikPengguna(),
@@ -29,7 +38,14 @@ export default function DashboardSuperAdmin() {
       jumlahAktivitasHariIni(),
     ])
     return { pengguna, opd, dokumen, aktivitasHariIni }
-  }, [])
+  }, [versi])
+
+  const konfirmasiReset = () => {
+    aturUlangDataContoh()
+    setModalReset(false)
+    setNotifikasi('Data contoh sudah dikembalikan ke kondisi awal.')
+    setVersi((nilai) => nilai + 1)
+  }
 
   const kartu = [
     {
@@ -71,6 +87,22 @@ export default function DashboardSuperAdmin() {
           </span>
         }
       />
+
+      {notifikasi && (
+        <div
+          role="status"
+          className="mb-4 flex items-start gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs font-semibold text-emerald-700 dark:text-emerald-300"
+        >
+          <span className="flex-1">{notifikasi}</span>
+          <button
+            type="button"
+            onClick={() => setNotifikasi('')}
+            className="font-bold underline underline-offset-2"
+          >
+            Tutup
+          </button>
+        </div>
+      )}
 
       <section
         aria-label="Ringkasan sistem"
@@ -119,6 +151,49 @@ export default function DashboardSuperAdmin() {
           Hanya Super Admin yang dapat mengubah hak akses pengguna.
         </p>
       </section>
+
+      {/* Hanya untuk pengembangan/demo. Data contoh disimpan di localStorage
+          peramban dan akan diganti database backend. Jangan simpan kata sandi
+          atau data sensitif di localStorage. */}
+      <section className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-card border border-dashed border-line bg-surface-muted/40 p-5">
+        <div>
+          <h2 className="text-sm font-bold text-ink">Data contoh pengembangan</h2>
+          <p className="mt-1 max-w-xl text-xs leading-relaxed text-ink-muted">
+            Data contoh tersimpan di peramban ini agar perubahan tetap ada setelah
+            dimuat ulang. Hanya untuk pengembangan; akan diganti database backend.
+          </p>
+        </div>
+        <Button
+          varian="kedua"
+          ukuran="kecil"
+          Ikon={RotateCcw}
+          onClick={() => setModalReset(true)}
+        >
+          Atur Ulang Data Contoh
+        </Button>
+      </section>
+
+      <Modal
+        terbuka={modalReset}
+        onTutup={() => setModalReset(false)}
+        judul="Atur ulang data contoh?"
+        keterangan="Semua perubahan dokumen, checklist, riwayat, catatan perbaikan, dan aktivitas di peramban ini akan dihapus. Data kembali ke kondisi awal (seed)."
+        aksi={
+          <>
+            <Button varian="kedua" onClick={() => setModalReset(false)}>
+              Batal
+            </Button>
+            <Button Ikon={RotateCcw} onClick={konfirmasiReset}>
+              Ya, atur ulang
+            </Button>
+          </>
+        }
+      >
+        <p className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs leading-relaxed text-amber-700 dark:text-amber-300">
+          Tindakan ini tidak dapat dibatalkan. Akun dan sesi login Anda tidak
+          terhapus.
+        </p>
+      </Modal>
     </>
   )
 }

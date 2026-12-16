@@ -5,6 +5,10 @@ import { DOKUMEN_CONTOH } from '../mocks/dokumen.js'
 import { OPD_CONTOH } from '../mocks/opd.js'
 import { catatAktivitasContoh } from '../mocks/aktivitas.js'
 import { buatHalaman, keHurufKecil, salin, tunda } from './pembantu.js'
+import { cekAksesRepository } from '../utils/aksesRepository.js'
+import { simpanDataContoh } from './penyimpananContoh.js'
+import { ambilJenisDokumen } from '../constants/jenisDokumen.js'
+import { ambilSektor } from '../constants/sektor.js'
 
 function opdDariKunci(kunci) {
   return OPD_CONTOH.find((opd) => opd.kunci === kunci) ?? null
@@ -221,6 +225,7 @@ export async function buatDokumen(data) {
       ? 'Mengirim dokumen untuk diverifikasi.'
       : 'Menyimpan dokumen sebagai draft.',
   })
+  simpanDataContoh()
 
   return lengkapi(dokumen)
 }
@@ -253,6 +258,7 @@ export async function kirimDokumen(id, { aktor = 'Operator OPD' } = {}) {
       ? 'Mengirim ulang dokumen setelah perbaikan.'
       : 'Mengirim dokumen untuk diverifikasi.',
   })
+  simpanDataContoh()
 
   return lengkapi(dokumen)
 }
@@ -319,6 +325,7 @@ export async function perbaruiDokumenOpd(id, data, { aktor, opd } = {}) {
       ? 'Memperbarui metadata dan mengunggah ulang berkas.'
       : 'Memperbarui metadata dokumen.',
   })
+  simpanDataContoh()
 
   return lengkapi(dokumen)
 }
@@ -331,6 +338,155 @@ export async function daftarTahunDokumen() {
   return [...new Set(DOKUMEN_CONTOH.map((dokumen) => dokumen.tahun))].sort(
     (a, b) => b - a,
   )
+}
+
+// ---------------------------------------------------------------------------
+// Repository publik + pencarian (SESI 9)
+// Backend asli WAJIB menjalankan penyaringan hak akses yang sama di server.
+// ---------------------------------------------------------------------------
+
+// Dokumen yang sudah lolos aturan tampil di repository untuk pengguna ini.
+// Bentuk data: dokumen lengkap + properti `akses`.
+function dokumenRepositoryUntuk(dokumen, pengguna) {
+  const akses = cekAksesRepository(dokumen, pengguna)
+  if (!akses.terlihat) return null
+  return { ...lengkapi(dokumen), akses }
+}
+
+function cocokCariRepository(dokumen, kueri) {
+  if (!kueri) return true
+  const teks = [
+    dokumen.judul,
+    dokumen.opdNama,
+    String(dokumen.tahun ?? ''),
+    ambilJenisDokumen(dokumen.jenis)?.nama,
+    ambilSektor(dokumen.sektor)?.nama,
+    dokumen.lokasi,
+    dokumen.subbidang,
+    dokumen.ringkasan,
+    dokumen.penyusun,
+    ...(dokumen.kataKunci ?? []),
+  ]
+    .join(' ')
+    .toLowerCase()
+  return teks.includes(kueri)
+}
+
+function semuaDokumenRepository(pengguna) {
+  return DOKUMEN_CONTOH.map((dokumen) => dokumenRepositoryUntuk(dokumen, pengguna)).filter(
+    Boolean,
+  )
+}
+
+function urutkanRepository(daftar, urutan) {
+  if (urutan === 'judul') {
+    return daftar.sort((a, b) =>
+      String(a.judul).localeCompare(String(b.judul), 'id', {
+        sensitivity: 'base',
+      }),
+    )
+  }
+  if (urutan === 'tahun') {
+    return daftar.sort(
+      (a, b) =>
+        (Number(b.tahun) || 0) - (Number(a.tahun) || 0) ||
+        String(a.judul).localeCompare(String(b.judul), 'id'),
+    )
+  }
+  // 'terbaru': tanggal publikasi, lalu tanggal unggah.
+  const waktu = (dokumen) =>
+    new Date(dokumen.tanggalPublikasi ?? dokumen.tanggalUnggah).getTime() || 0
+  return daftar.sort((a, b) => waktu(b) - waktu(a))
+}
+
+/**
+ * Daftar dokumen repository publik sesuai hak akses pengguna.
+ * pengguna: { peran, opd, email } atau null untuk tamu.
+ */
+export async function daftarRepositoryDokumen({
+  cari = '',
+  opd = '',
+  tahun = '',
+  jenis = '',
+  sektor = '',
+  lokasi = '',
+  kataKunci = '',
+  urutan = 'terbaru',
+  halaman = 1,
+  perHalaman = 8,
+  pengguna = null,
+} = {}) {
+  await tunda()
+  const kueri = keHurufKecil(cari)
+  const kataKunciDicari = keHurufKecil(kataKunci)
+
+  const hasil = semuaDokumenRepository(pengguna)
+    .filter(
+      (dokumen) =>
+        cocokCariRepository(dokumen, kueri) &&
+        (!opd || dokumen.opd === opd) &&
+        (!tahun || String(dokumen.tahun) === String(tahun)) &&
+        (!jenis || dokumen.jenis === jenis) &&
+        (!sektor || dokumen.sektor === sektor) &&
+        (!lokasi || dokumen.lokasi === lokasi) &&
+        (!kataKunciDicari ||
+          (dokumen.kataKunci ?? []).some(
+            (kata) => keHurufKecil(kata) === kataKunciDicari,
+          )),
+    )
+
+  urutkanRepository(hasil, urutan)
+  return buatHalaman(hasil, { halaman, perHalaman })
+}
+
+/**
+ * Detail dokumen publik. Mengembalikan null bila dokumen tidak ada atau
+ * tidak boleh dilihat pengguna ini.
+ */
+export async function detailRepositoryDokumen(id, { pengguna = null } = {}) {
+  await tunda()
+  const dokumen = DOKUMEN_CONTOH.find((item) => item.id === id)
+  if (!dokumen) return null
+  return dokumenRepositoryUntuk(dokumen, pengguna)
+}
+
+/**
+ * Statistik untuk halaman depan (hanya dokumen yang boleh dilihat publik).
+ */
+export async function statistikRepository() {
+  await tunda()
+  const daftar = semuaDokumenRepository(null)
+  return {
+    dokumenDipublikasikan: daftar.length,
+    jumlahOpd: new Set(daftar.map((dokumen) => dokumen.opd)).size,
+    jumlahSektor: new Set(daftar.map((dokumen) => dokumen.sektor)).size,
+  }
+}
+
+/**
+ * Pilihan filter yang tersedia untuk pengguna ini, dari data yang boleh dilihat.
+ */
+export async function opsiFilterRepository({ pengguna = null } = {}) {
+  await tunda()
+  const daftar = semuaDokumenRepository(pengguna)
+  const kunciOpd = new Set(daftar.map((dokumen) => dokumen.opd))
+  const kataKunci = new Set()
+  daftar.forEach((dokumen) => {
+    ;(dokumen.kataKunci ?? []).forEach((kata) => kataKunci.add(kata))
+  })
+
+  return {
+    opd: OPD_CONTOH.filter((opd) => kunciOpd.has(opd.kunci))
+      .map((opd) => ({ nilai: opd.kunci, label: opd.nama }))
+      .sort((a, b) => a.label.localeCompare(b.label, 'id')),
+    tahun: [...new Set(daftar.map((dokumen) => dokumen.tahun))].sort(
+      (a, b) => b - a,
+    ),
+    lokasi: [...new Set(daftar.map((dokumen) => dokumen.lokasi))].sort(
+      (a, b) => a.localeCompare(b, 'id'),
+    ),
+    kataKunci: [...kataKunci].sort((a, b) => a.localeCompare(b, 'id')),
+  }
 }
 
 // Ekspor tambahan untuk pengujian layanan tanpa memuat ulang modul.

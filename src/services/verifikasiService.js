@@ -14,6 +14,7 @@ import {
   riwayatStatusContoh,
 } from '../mocks/verifikasiDokumen.js'
 import { salin, tunda } from './pembantu.js'
+import { simpanDataContoh } from './penyimpananContoh.js'
 
 // Status yang boleh masuk ke tahap pemeriksaan.
 export const STATUS_BOLEH_MULAI = ['menunggu_verifikasi', 'diajukan_kembali']
@@ -70,6 +71,7 @@ export function catatPerubahanStatus(
   })
 
   catatAktivitasContoh({ aktor, peran, aksi, dokumenId: dokumen.id, keterangan })
+  simpanDataContoh()
 }
 
 function ringkasChecklist(butir) {
@@ -157,6 +159,7 @@ export async function simpanHasilChecklist(id, daftarButir, { aktor } = {}) {
   })
 
   HASIL_CHECKLIST_TERSIMPAN[id] = hasil
+  simpanDataContoh()
   return ringkasChecklist(hasil)
 }
 
@@ -330,6 +333,7 @@ export async function tugaskanVerifikator(
     dokumenId: dokumen.id,
     keterangan: `Menugaskan ${nama} sebagai verifikator.`,
   })
+  simpanDataContoh()
 
   return salin(dokumen)
 }

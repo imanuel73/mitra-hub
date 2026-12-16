@@ -5,6 +5,7 @@
 import { DOKUMEN_CONTOH } from '../mocks/dokumen.js'
 import { PERAN_PERSETUJUAN } from '../constants/peran.js'
 import { salin, tunda } from './pembantu.js'
+import { simpanDataContoh } from './penyimpananContoh.js'
 import { catatPerubahanStatus } from './verifikasiService.js'
 import {
   CATATAN_PERBAIKAN_TERSIMPAN,
@@ -42,8 +43,10 @@ function pastikanBerwenang(dokumen, { aktor, peran, opd } = {}) {
 
 /**
  * Admin Balitbang menyetujui publikasi dokumen yang sudah direkomendasikan
- * verifikator. Status verifikasi berubah menjadi Terverifikasi.
- * Status publikasi belum berubah sampai dokumen ditayangkan.
+ * verifikator. Status verifikasi berubah menjadi Terverifikasi dan status
+ * publikasi langsung menjadi Dipublikasikan agar dokumen segera tampil di
+ * repository sesuai hak akses. Dokumen terverifikasi lama yang belum
+ * dipublikasikan tetap dapat ditayangkan lewat publikasikanDokumen.
  */
 export async function setujuiPublikasi(id, { aktor, peran, opd } = {}) {
   await tunda()
@@ -67,6 +70,21 @@ export async function setujuiPublikasi(id, { aktor, peran, opd } = {}) {
     keterangan: 'Menyetujui dokumen sebagai terverifikasi.',
   })
 
+  // Langsung tayangkan bila belum dipublikasikan (satu sumber data dengan
+  // repository). Dokumen Internal/Terbatas tetap mengikuti aturan hak akses.
+  if (dokumen.statusPublikasi === 'belum_dipublikasikan') {
+    dokumen.statusPublikasi = 'dipublikasikan'
+    dokumen.tanggalPublikasi = waktu
+    catatPerubahanStatus(dokumen, {
+      statusBaru: 'terverifikasi',
+      aksi: 'publikasi',
+      aktor,
+      peran,
+      keterangan: 'Menayangkan dokumen di repository sesuai hak akses.',
+    })
+  }
+
+  simpanDataContoh()
   return salin(dokumen)
 }
 

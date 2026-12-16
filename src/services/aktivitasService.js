@@ -3,6 +3,7 @@
 import { AKTIVITAS_CONTOH } from '../mocks/aktivitas.js'
 import { DOKUMEN_CONTOH } from '../mocks/dokumen.js'
 import { salin, tunda } from './pembantu.js'
+import './penyimpananContoh.js'
 
 function lengkapi(aktivitas) {
   const dokumen = DOKUMEN_CONTOH.find((item) => item.id === aktivitas.dokumenId)
