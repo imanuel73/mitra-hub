@@ -27,14 +27,19 @@ import PenggunaHakAkses from '../pages/admin/PenggunaHakAkses'
 import RiwayatAktivitas from '../pages/admin/RiwayatAktivitas'
 import LaporanStatistik from '../pages/admin/LaporanStatistik'
 import PengaturanSistem from '../pages/admin/PengaturanSistem'
+import RiwayatPengajuan from '../pages/opd/RiwayatPengajuan'
+import RiwayatVerifikasi from '../pages/verifikator/RiwayatVerifikasi'
+import RiwayatPerubahanStatus from '../pages/admin/RiwayatPerubahanStatus'
 
 // Halaman fitur per id menu. Id yang belum punya halaman memakai PlaceholderPage.
 const HALAMAN_KHUSUS = {
   'opd-unggah': <UnggahKajian />,
   'opd-dokumen-saya': <DokumenSaya />,
   'opd-perbaikan': <PerluPerbaikan />,
+  'opd-riwayat': <RiwayatPengajuan />,
   'verifikator-tugas-saya': <TugasSaya />,
   'verifikator-verifikasi': <TugasSaya />,
+  'verifikator-riwayat': <RiwayatVerifikasi />,
   'admin_balitbang-dokumen-masuk': <DokumenMasuk />,
   'admin_balitbang-menunggu-persetujuan': <MenungguPersetujuan />,
   'admin_balitbang-terverifikasi': <DokumenTerverifikasi />,
@@ -53,6 +58,8 @@ const HALAMAN_KHUSUS = {
   'admin_balitbang-audit': <RiwayatAktivitas />,
   'super_admin-laporan': <LaporanStatistik />,
   'admin_balitbang-laporan': <LaporanStatistik />,
+  'super_admin-riwayat-status': <RiwayatPerubahanStatus />,
+  'admin_balitbang-riwayat-status': <RiwayatPerubahanStatus />,
   'super_admin-pengaturan': <PengaturanSistem />,
 }
 
@@ -72,10 +79,15 @@ const KUNCI_HALAMAN_MASTER = [
   'admin_balitbang-audit',
   'super_admin-laporan',
   'admin_balitbang-laporan',
+  'super_admin-riwayat-status',
+  'admin_balitbang-riwayat-status',
 ]
 
 // Halaman pengaturan sistem: khusus Super Admin.
 const KUNCI_HALAMAN_SUPER_ADMIN = ['super_admin-pengaturan']
+
+// Halaman riwayat OPD dan verifikator: peran lain diarahkan ke Akses Ditolak.
+const KUNCI_HALAMAN_TOLAK_AKSES = ['opd-riwayat', 'verifikator-riwayat']
 
 // Halaman persetujuan: khusus Admin Balitbang dan Super Admin.
 const KUNCI_HALAMAN_PERSETUJUAN = [
@@ -140,6 +152,7 @@ export const daftarRute = DAFTAR_PERAN.flatMap((peran) =>
       const halamanPersetujuan = KUNCI_HALAMAN_PERSETUJUAN.includes(kunci)
       const halamanMaster = KUNCI_HALAMAN_MASTER.includes(kunci)
       const halamanSuperAdmin = KUNCI_HALAMAN_SUPER_ADMIN.includes(kunci)
+      const halamanTolakAkses = KUNCI_HALAMAN_TOLAK_AKSES.includes(kunci)
 
       return {
         kunci,
@@ -152,7 +165,10 @@ export const daftarRute = DAFTAR_PERAN.flatMap((peran) =>
               ? PERAN_MASTER
               : peran.kunci,
         tolakKe:
-          halamanPersetujuan || halamanMaster || halamanSuperAdmin
+          halamanPersetujuan ||
+          halamanMaster ||
+          halamanSuperAdmin ||
+          halamanTolakAkses
             ? PATH_AKSES_DITOLAK
             : undefined,
         elemen,

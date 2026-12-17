@@ -30,6 +30,7 @@ export default function TabelData({
   bisaUrut = true,
   tampilkanNomor = false,
   mulaiNomor = 0,
+  onKlikBaris,
 }) {
   const [urut, setUrut] = useState(awalUrut ?? null)
 
@@ -137,7 +138,17 @@ export default function TabelData({
               {barisTampil.map((baris, indeks) => (
                 <tr
                   key={ambilKunci(baris, indeks)}
-                  className="align-top transition-colors hover:bg-surface-muted/40"
+                  onClick={
+                    onKlikBaris
+                      ? (event) => {
+                          if (event.target.closest('a, button')) return
+                          onKlikBaris(baris)
+                        }
+                      : undefined
+                  }
+                  className={`align-top transition-colors hover:bg-surface-muted/40 ${
+                    onKlikBaris ? 'cursor-pointer' : ''
+                  }`}
                 >
                   {kolomTampil.map((k) => (
                     <td

@@ -4,9 +4,11 @@
 import { DOKUMEN_CONTOH } from '../mocks/dokumen.js'
 import { OPD_CONTOH } from '../mocks/opd.js'
 import { catatAktivitasContoh } from '../mocks/aktivitas.js'
+import { RIWAYAT_TERSIMPAN } from '../mocks/verifikasiDokumen.js'
 import { buatHalaman, keHurufKecil, salin, tunda } from './pembantu.js'
 import { cekAksesRepository } from '../utils/aksesRepository.js'
 import { simpanDataContoh } from './penyimpananContoh.js'
+import { catatPerubahanStatus } from './verifikasiService.js'
 import {
   ambilJenisDokumen,
   daftarJenisAktif,
@@ -227,8 +229,40 @@ export async function buatDokumen(data) {
   }
 
   DOKUMEN_CONTOH.unshift(dokumen)
+
+  // Riwayat status awal: setiap dokumen baru selalu punya entri unggah,
+  // dan bila langsung dikirim juga punya entri kirim. Bentuk entri sama
+  // dengan yang ditulis catatPerubahanStatus.
+  const aktor = data.pengunggah ?? 'Operator OPD'
+  const waktuUnggah = dokumen.tanggalUnggah
+  const riwayatAwal = [
+    {
+      id: `${dokumen.id}-unggah-${Date.now()}`,
+      waktu: waktuUnggah,
+      aktor,
+      peran: 'opd',
+      aksi: 'unggah',
+      keterangan: 'Mengunggah dokumen kajian.',
+      statusLama: null,
+      statusBaru: 'draft',
+    },
+  ]
+  if (diajukan) {
+    riwayatAwal.unshift({
+      id: `${dokumen.id}-kirim-${Date.now()}`,
+      waktu: new Date(Date.now() + 1).toISOString(),
+      aktor,
+      peran: 'opd',
+      aksi: 'kirim',
+      keterangan: 'Mengirim dokumen untuk diverifikasi.',
+      statusLama: 'draft',
+      statusBaru: 'menunggu_verifikasi',
+    })
+  }
+  RIWAYAT_TERSIMPAN[dokumen.id] = riwayatAwal
+
   catatAktivitasContoh({
-    aktor: data.pengunggah ?? 'Operator OPD',
+    aktor,
     peran: 'opd',
     aksi: diajukan ? 'kirim' : 'unggah',
     dokumenId: dokumen.id,
@@ -255,21 +289,19 @@ export async function kirimDokumen(id, { aktor = 'Operator OPD' } = {}) {
   }
 
   const diajukanKembali = dokumen.statusVerifikasi === 'perlu_perbaikan'
-  dokumen.statusVerifikasi = diajukanKembali
-    ? 'diajukan_kembali'
-    : 'menunggu_verifikasi'
   dokumen.tanggalDiajukan = new Date().toISOString()
 
-  catatAktivitasContoh({
+  // Setiap pengiriman menulis entri riwayat status lewat satu jalur yang
+  // sama dengan perubahan status lainnya.
+  catatPerubahanStatus(dokumen, {
+    statusBaru: diajukanKembali ? 'diajukan_kembali' : 'menunggu_verifikasi',
+    aksi: diajukanKembali ? 'ajukan_kembali' : 'kirim',
     aktor,
     peran: 'opd',
-    aksi: diajukanKembali ? 'ajukan_kembali' : 'kirim',
-    dokumenId: dokumen.id,
     keterangan: diajukanKembali
       ? 'Mengirim ulang dokumen setelah perbaikan.'
       : 'Mengirim dokumen untuk diverifikasi.',
   })
-  simpanDataContoh()
 
   return lengkapi(dokumen)
 }

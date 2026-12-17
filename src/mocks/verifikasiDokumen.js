@@ -16,6 +16,22 @@ export const HASIL_CHECKLIST_TERSIMPAN = {}
 // Kunci: id dokumen, nilai: daftar catatan terbaru lebih dulu.
 export const CATATAN_PERBAIKAN_TERSIMPAN = {}
 
+// Status lama dan status baru untuk setiap langkah riwayat.
+// 'publikasi' tidak mengubah status verifikasi; pada riwayat ditampilkan
+// sebagai perubahan status publikasi menjadi Dipublikasikan.
+const TRANSISI_STATUS = {
+  unggah: { lama: null, baru: 'draft' },
+  kirim: { lama: 'draft', baru: 'menunggu_verifikasi' },
+  mulai_periksa: { lama: 'menunggu_verifikasi', baru: 'dalam_pemeriksaan' },
+  minta_perbaikan: { lama: 'dalam_pemeriksaan', baru: 'perlu_perbaikan' },
+  ajukan_kembali: { lama: 'perlu_perbaikan', baru: 'diajukan_kembali' },
+  setujui: { lama: 'dalam_pemeriksaan', baru: 'menunggu_persetujuan' },
+  verifikasi: { lama: 'menunggu_persetujuan', baru: 'terverifikasi' },
+  publikasi: { lama: 'terverifikasi', baru: 'dipublikasikan' },
+  tolak: { lama: 'dalam_pemeriksaan', baru: 'ditolak' },
+  arsipkan: { lama: 'terverifikasi', baru: 'diarsipkan' },
+}
+
 // Langkah setelah unggah, sesuai status verifikasi sekarang (bagian 9).
 const LANGKAH_PER_STATUS = {
   draft: [],
@@ -59,6 +75,8 @@ export function riwayatStatusContoh(dokumen) {
       aktor: pengunggah,
       peran: 'opd',
       aksi: 'unggah',
+      statusLama: TRANSISI_STATUS.unggah.lama,
+      statusBaru: TRANSISI_STATUS.unggah.baru,
       keterangan: 'Mengunggah dokumen kajian.',
     },
   ]
@@ -120,6 +138,8 @@ export function riwayatStatusContoh(dokumen) {
       aktor: isi.aktor,
       peran: isi.peran,
       aksi,
+      statusLama: TRANSISI_STATUS[aksi]?.lama ?? null,
+      statusBaru: TRANSISI_STATUS[aksi]?.baru ?? null,
       keterangan: isi.teks,
     })
   })

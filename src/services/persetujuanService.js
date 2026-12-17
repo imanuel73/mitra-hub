@@ -171,3 +171,28 @@ export async function kembalikanDariPersetujuan(
 
   return salin(dokumen)
 }
+
+/**
+ * Admin Balitbang atau Super Admin mengarsipkan dokumen terverifikasi.
+ * Dokumen tidak dihapus dan seluruh riwayatnya tetap tersimpan.
+ */
+export async function arsipkanDokumen(id, { aktor, peran, opd } = {}) {
+  await tunda()
+  const dokumen = cariDokumen(id)
+  pastikanBerwenang(dokumen, { aktor, peran, opd })
+
+  if (dokumen.statusVerifikasi !== 'terverifikasi') {
+    throw new Error('Dokumen hanya dapat diarsipkan setelah berstatus Terverifikasi.')
+  }
+
+  dokumen.statusPublikasi = 'diarsipkan'
+  catatPerubahanStatus(dokumen, {
+    statusBaru: 'diarsipkan',
+    aksi: 'arsipkan',
+    aktor,
+    peran,
+    keterangan: 'Mengarsipkan dokumen tanpa menghapus riwayat.',
+  })
+
+  return salin(dokumen)
+}

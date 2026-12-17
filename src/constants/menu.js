@@ -97,6 +97,13 @@ export const MENU_PER_PERAN = {
           keterangan: 'Jejak tindakan pengguna dalam sistem.',
         },
         {
+          id: 'riwayat-status',
+          label: 'Riwayat Perubahan Status',
+          path: '/admin/riwayat-status',
+          ikon: History,
+          keterangan: 'Riwayat perubahan status seluruh dokumen.',
+        },
+        {
           id: 'laporan',
           label: 'Laporan dan Statistik',
           path: '/admin/laporan',
@@ -233,6 +240,13 @@ export const MENU_PER_PERAN = {
           path: '/balitbang/riwayat-aktivitas',
           ikon: History,
           keterangan: 'Jejak tindakan pengguna dalam sistem.',
+        },
+        {
+          id: 'riwayat-status',
+          label: 'Riwayat Perubahan Status',
+          path: '/balitbang/riwayat-status',
+          ikon: History,
+          keterangan: 'Riwayat perubahan status seluruh dokumen.',
         },
         {
           id: 'laporan',
