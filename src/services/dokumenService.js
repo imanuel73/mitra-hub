@@ -7,8 +7,11 @@ import { catatAktivitasContoh } from '../mocks/aktivitas.js'
 import { buatHalaman, keHurufKecil, salin, tunda } from './pembantu.js'
 import { cekAksesRepository } from '../utils/aksesRepository.js'
 import { simpanDataContoh } from './penyimpananContoh.js'
-import { ambilJenisDokumen } from '../constants/jenisDokumen.js'
-import { ambilSektor } from '../constants/sektor.js'
+import {
+  ambilJenisDokumen,
+  daftarJenisAktif,
+} from '../constants/jenisDokumen.js'
+import { ambilSektor, daftarSektorAktif } from '../constants/sektor.js'
 
 function opdDariKunci(kunci) {
   return OPD_CONTOH.find((opd) => opd.kunci === kunci) ?? null
@@ -189,6 +192,14 @@ function rapikanKataKunci(nilai) {
 export async function buatDokumen(data) {
   await tunda()
   const tahun = Number(data.tahun) || new Date().getFullYear()
+  const jenis = ambilJenisDokumen(data.jenis)
+  if (!jenis || jenis.aktif === false) {
+    throw new Error('Jenis dokumen tidak tersedia atau sudah nonaktif.')
+  }
+  const sektor = ambilSektor(data.sektor)
+  if (!sektor || sektor.aktif === false) {
+    throw new Error('Sektor kajian tidak tersedia atau sudah nonaktif.')
+  }
   const diajukan = data.statusVerifikasi === 'menunggu_verifikasi'
   const dokumen = {
     id: `dok-baru-${Date.now()}`,
@@ -291,6 +302,15 @@ export async function perbaruiDokumenOpd(id, data, { aktor, opd } = {}) {
   if (!kataKunci.length) throw new Error('Isi minimal satu kata kunci.')
   if (!String(data.sumber ?? '').trim()) throw new Error('Sumber dokumen wajib diisi.')
   if (!data.tingkatAkses) throw new Error('Status akses wajib dipilih.')
+
+  const jenisBaru = ambilJenisDokumen(data.jenis)
+  if (!jenisBaru || (jenisBaru.aktif === false && data.jenis !== dokumen.jenis)) {
+    throw new Error('Jenis dokumen tidak tersedia atau sudah nonaktif.')
+  }
+  const sektorBaru = ambilSektor(data.sektor)
+  if (!sektorBaru || (sektorBaru.aktif === false && data.sektor !== dokumen.sektor)) {
+    throw new Error('Sektor kajian tidak tersedia atau sudah nonaktif.')
+  }
 
   const berkasBaru = data.berkas
     ? {
@@ -469,15 +489,22 @@ export async function statistikRepository() {
 export async function opsiFilterRepository({ pengguna = null } = {}) {
   await tunda()
   const daftar = semuaDokumenRepository(pengguna)
-  const kunciOpd = new Set(daftar.map((dokumen) => dokumen.opd))
   const kataKunci = new Set()
   daftar.forEach((dokumen) => {
     ;(dokumen.kataKunci ?? []).forEach((kata) => kataKunci.add(kata))
   })
 
+  // Pilihan OPD, jenis, dan sektor dibaca dari data master yang dikelola
+  // admin (satu sumber), hanya yang aktif.
   return {
-    opd: OPD_CONTOH.filter((opd) => kunciOpd.has(opd.kunci))
+    opd: OPD_CONTOH.filter((opd) => opd.aktif !== false)
       .map((opd) => ({ nilai: opd.kunci, label: opd.nama }))
+      .sort((a, b) => a.label.localeCompare(b.label, 'id')),
+    jenis: daftarJenisAktif()
+      .map((jenis) => ({ nilai: jenis.kunci, label: jenis.nama }))
+      .sort((a, b) => a.label.localeCompare(b.label, 'id')),
+    sektor: daftarSektorAktif()
+      .map((sektor) => ({ nilai: sektor.kunci, label: sektor.nama }))
       .sort((a, b) => a.label.localeCompare(b.label, 'id')),
     tahun: [...new Set(daftar.map((dokumen) => dokumen.tahun))].sort(
       (a, b) => b - a,

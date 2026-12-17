@@ -1,15 +1,16 @@
 // Jenis dokumen kajian (spesifikasi bagian 7).
+// Data hidup dari src/mocks/masterData.js dan dikelola lewat halaman admin
+// Jenis Dokumen. Jangan menambah daftar tetap di komponen.
 
-export const JENIS_DOKUMEN = [
-  { kunci: 'penelitian', nama: 'Penelitian', keterangan: 'Kajian ilmiah dengan metode penelitian.' },
-  { kunci: 'kajian_teknis', nama: 'Kajian Teknis', keterangan: 'Kajian teknis untuk perencanaan atau desain.' },
-  { kunci: 'evaluasi', nama: 'Evaluasi', keterangan: 'Evaluasi program, kebijakan, atau kegiatan.' },
-  { kunci: 'studi_kelayakan', nama: 'Studi Kelayakan', keterangan: 'Penilaian kelayakan suatu rencana.' },
-  { kunci: 'survei', nama: 'Survei', keterangan: 'Pengumpulan data lapangan.' },
-  { kunci: 'rencana_induk', nama: 'Rencana Induk', keterangan: 'Dokumen perencanaan jangka panjang.' },
-  { kunci: 'rekomendasi_kebijakan', nama: 'Rekomendasi Kebijakan', keterangan: 'Usulan kebijakan berbasis kajian.' },
-]
+import { JENIS_DOKUMEN_CONTOH } from '../mocks/masterData.js'
+
+export const JENIS_DOKUMEN = JENIS_DOKUMEN_CONTOH
 
 export function ambilJenisDokumen(kunci) {
   return JENIS_DOKUMEN.find((jenis) => jenis.kunci === kunci) ?? null
+}
+
+// Pilihan untuk form baru: hanya jenis yang aktif.
+export function daftarJenisAktif() {
+  return JENIS_DOKUMEN.filter((jenis) => jenis.aktif !== false)
 }

@@ -13,6 +13,14 @@ const FORMAT_WAKTU = new Intl.DateTimeFormat('id-ID', {
   minute: '2-digit',
 })
 
+const FORMAT_WAKTU_LENGKAP = new Intl.DateTimeFormat('id-ID', {
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+})
+
 export function formatTanggal(nilai) {
   if (!nilai) return '-'
   const tanggal = new Date(nilai)
@@ -23,6 +31,14 @@ export function formatWaktu(nilai) {
   if (!nilai) return '-'
   const tanggal = new Date(nilai)
   return Number.isNaN(tanggal.getTime()) ? '-' : FORMAT_WAKTU.format(tanggal)
+}
+
+export function formatWaktuLengkap(nilai) {
+  if (!nilai) return '-'
+  const tanggal = new Date(nilai)
+  return Number.isNaN(tanggal.getTime())
+    ? '-'
+    : FORMAT_WAKTU_LENGKAP.format(tanggal)
 }
 
 // "Baru saja", "3 jam lalu", "2 hari lalu", lalu tanggal penuh.

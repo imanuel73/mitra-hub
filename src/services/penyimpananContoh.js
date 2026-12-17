@@ -1,6 +1,7 @@
 // Lapisan penyimpanan data contoh (HANYA UNTUK PENGEMBANGAN).
 //
-// Data contoh (dokumen, checklist, riwayat, catatan perbaikan, aktivitas)
+// Data contoh (dokumen, checklist, riwayat, catatan perbaikan, aktivitas,
+// sektor/subbidang, jenis dokumen, kata kunci standar, OPD, pengguna)
 // disimpan di localStorage agar perubahan bertahan saat halaman di-refresh
 // atau saat pengguna keluar lalu masuk lagi. Saat aplikasi dibuka, data
 // dimuat dari localStorage; jika kosong, data diisi dari seed di src/mocks.
@@ -16,9 +17,17 @@ import {
   HASIL_CHECKLIST_TERSIMPAN,
   RIWAYAT_TERSIMPAN,
 } from '../mocks/verifikasiDokumen.js'
+import {
+  JENIS_DOKUMEN_CONTOH,
+  KATA_KUNCI_CONTOH,
+  SEKTOR_CONTOH,
+} from '../mocks/masterData.js'
+import { OPD_CONTOH } from '../mocks/opd.js'
+import { PENGGUNA_TAMBAHAN } from '../mocks/pengguna.js'
+import { PENGATURAN_AWAL, PENGATURAN_CONTOH } from '../constants/pengaturan.js'
 
 export const KUNCI_PENYIMPANAN_CONTOH = 'mitra-hub-data-contoh'
-const VERSI_DATA = 1
+const VERSI_DATA = 2
 
 function salin(nilai) {
   return nilai == null ? nilai : JSON.parse(JSON.stringify(nilai))
@@ -31,6 +40,12 @@ const DATA_AWAL = {
   riwayat: {},
   checklist: {},
   catatanPerbaikan: {},
+  sektor: salin(SEKTOR_CONTOH),
+  jenisDokumen: salin(JENIS_DOKUMEN_CONTOH),
+  kataKunci: salin(KATA_KUNCI_CONTOH),
+  opd: salin(OPD_CONTOH),
+  pengguna: salin(PENGGUNA_TAMBAHAN),
+  pengaturan: salin(PENGATURAN_CONTOH),
 }
 
 function penyimpananTersedia() {
@@ -69,13 +84,24 @@ function muatDariPenyimpanan() {
   gantiIsiObjek(RIWAYAT_TERSIMPAN, isi.riwayat)
   gantiIsiObjek(HASIL_CHECKLIST_TERSIMPAN, isi.checklist)
   gantiIsiObjek(CATATAN_PERBAIKAN_TERSIMPAN, isi.catatanPerbaikan)
+  gantiIsiArray(SEKTOR_CONTOH, isi.sektor ?? DATA_AWAL.sektor)
+  gantiIsiArray(JENIS_DOKUMEN_CONTOH, isi.jenisDokumen ?? DATA_AWAL.jenisDokumen)
+  gantiIsiArray(KATA_KUNCI_CONTOH, isi.kataKunci ?? DATA_AWAL.kataKunci)
+  gantiIsiArray(OPD_CONTOH, isi.opd ?? DATA_AWAL.opd)
+  gantiIsiArray(PENGGUNA_TAMBAHAN, isi.pengguna ?? DATA_AWAL.pengguna)
+  gantiIsiObjek(
+    PENGATURAN_CONTOH,
+    isi.pengaturan
+      ? { ...PENGATURAN_AWAL, ...isi.pengaturan }
+      : DATA_AWAL.pengaturan,
+  )
   return true
 }
 
 /**
  * Menyimpan seluruh data contoh ke localStorage.
  * Panggil setelah setiap perubahan dokumen, checklist, riwayat, catatan,
- * atau aktivitas.
+ * aktivitas, atau data master.
  */
 export function simpanDataContoh() {
   if (!penyimpananTersedia()) return
@@ -88,6 +114,12 @@ export function simpanDataContoh() {
         riwayat: RIWAYAT_TERSIMPAN,
         checklist: HASIL_CHECKLIST_TERSIMPAN,
         catatanPerbaikan: CATATAN_PERBAIKAN_TERSIMPAN,
+        sektor: SEKTOR_CONTOH,
+        jenisDokumen: JENIS_DOKUMEN_CONTOH,
+        kataKunci: KATA_KUNCI_CONTOH,
+        opd: OPD_CONTOH,
+        pengguna: PENGGUNA_TAMBAHAN,
+        pengaturan: PENGATURAN_CONTOH,
       },
     }
     window.localStorage.setItem(KUNCI_PENYIMPANAN_CONTOH, JSON.stringify(paket))
@@ -106,6 +138,12 @@ export function aturUlangDataContoh() {
   gantiIsiObjek(RIWAYAT_TERSIMPAN, DATA_AWAL.riwayat)
   gantiIsiObjek(HASIL_CHECKLIST_TERSIMPAN, DATA_AWAL.checklist)
   gantiIsiObjek(CATATAN_PERBAIKAN_TERSIMPAN, DATA_AWAL.catatanPerbaikan)
+  gantiIsiArray(SEKTOR_CONTOH, DATA_AWAL.sektor)
+  gantiIsiArray(JENIS_DOKUMEN_CONTOH, DATA_AWAL.jenisDokumen)
+  gantiIsiArray(KATA_KUNCI_CONTOH, DATA_AWAL.kataKunci)
+  gantiIsiArray(OPD_CONTOH, DATA_AWAL.opd)
+  gantiIsiArray(PENGGUNA_TAMBAHAN, DATA_AWAL.pengguna)
+  gantiIsiObjek(PENGATURAN_CONTOH, DATA_AWAL.pengaturan)
   simpanDataContoh()
 }
 

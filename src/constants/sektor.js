@@ -1,54 +1,25 @@
 // Sektor dan subbidang kajian (spesifikasi bagian 5.4).
-// Dikelola dari halaman admin nanti; untuk sekarang dipakai sebagai konstanta.
+// Data hidup dari src/mocks/masterData.js dan dikelola lewat halaman admin
+// Kategori dan Sektor. Jangan menambah daftar tetap di komponen.
 
-export const SEKTOR = [
-  {
-    kunci: 'ekonomi',
-    nama: 'Ekonomi',
-    contoh: ['UMKM', 'Perdagangan', 'Investasi'],
-  },
-  {
-    kunci: 'pendidikan',
-    nama: 'Pendidikan',
-    contoh: ['Pendidikan Dasar', 'Pendidikan Menengah'],
-  },
-  {
-    kunci: 'kesehatan',
-    nama: 'Kesehatan',
-    contoh: ['Pelayanan Kesehatan', 'Kesehatan Masyarakat'],
-  },
-  {
-    kunci: 'infrastruktur',
-    nama: 'Infrastruktur',
-    contoh: ['Jalan', 'Jembatan', 'Transportasi'],
-  },
-  {
-    kunci: 'pertanian',
-    nama: 'Pertanian',
-    contoh: ['Tanaman Pangan', 'Perkebunan', 'Peternakan'],
-  },
-  {
-    kunci: 'lingkungan',
-    nama: 'Lingkungan',
-    contoh: ['Persampahan', 'Kehutanan', 'Pencemaran'],
-  },
-  {
-    kunci: 'pemerintahan',
-    nama: 'Pemerintahan',
-    contoh: ['Pelayanan Publik', 'Kelembagaan'],
-  },
-  {
-    kunci: 'sosial',
-    nama: 'Sosial',
-    contoh: ['Kemiskinan', 'Pemberdayaan Masyarakat'],
-  },
-  {
-    kunci: 'pariwisata',
-    nama: 'Pariwisata',
-    contoh: ['Destinasi', 'Ekonomi Kreatif'],
-  },
-]
+import { SEKTOR_CONTOH } from '../mocks/masterData.js'
+
+export const SEKTOR = SEKTOR_CONTOH
 
 export function ambilSektor(kunci) {
   return SEKTOR.find((sektor) => sektor.kunci === kunci) ?? null
+}
+
+// Pilihan untuk form baru: hanya sektor yang aktif.
+export function daftarSektorAktif() {
+  return SEKTOR.filter((sektor) => sektor.aktif !== false)
+}
+
+export function subkategoriSektor(kunci, { hanyaAktif = false } = {}) {
+  const sektor = ambilSektor(kunci)
+  if (!sektor) return []
+  const daftar = sektor.subkategori ?? []
+  return hanyaAktif
+    ? daftar.filter((item) => item.aktif !== false)
+    : daftar
 }

@@ -44,6 +44,9 @@ export const DAFTAR_PERAN = Object.values(PERAN)
 // Peran yang berwenang membuka halaman persetujuan publikasi.
 export const PERAN_PERSETUJUAN = ['admin_balitbang', 'super_admin']
 
+// Peran yang berwenang mengelola data master dan pengguna.
+export const PERAN_MASTER = ['admin_balitbang', 'super_admin']
+
 // Alamat halaman penolakan akses.
 export const PATH_AKSES_DITOLAK = '/akses-ditolak'
 

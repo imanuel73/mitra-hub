@@ -262,7 +262,7 @@ export default function DokumenSaya() {
             setSektor(nilaiBaru)
             setHalaman(1)
           }}
-          opsi={SEKTOR}
+          opsi={SEKTOR.filter((sektor) => sektor.aktif !== false)}
         />
         <PilihFilter
           label="Jenis"
@@ -271,7 +271,7 @@ export default function DokumenSaya() {
             setJenis(nilaiBaru)
             setHalaman(1)
           }}
-          opsi={JENIS_DOKUMEN}
+          opsi={JENIS_DOKUMEN.filter((jenis) => jenis.aktif !== false)}
         />
         <PilihFilter
           label="Tahun"

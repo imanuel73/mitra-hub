@@ -68,7 +68,7 @@ export default function DokumenMasuk() {
         perHalaman: PER_HALAMAN,
       }),
       daftarTahunDokumen(),
-      daftarOpd(),
+      daftarOpd({ aktif: true }),
       daftarPengguna({ peran: 'verifikator', aktif: true }),
     ])
     return { daftar, daftarTahun, daftarOpdSemua, daftarVerifikator }
@@ -292,7 +292,7 @@ export default function DokumenMasuk() {
             setSektor(nilaiBaru)
             setHalaman(1)
           }}
-          opsi={SEKTOR}
+          opsi={SEKTOR.filter((sektor) => sektor.aktif !== false)}
         />
         <PilihFilter
           label="Jenis"
@@ -301,7 +301,7 @@ export default function DokumenMasuk() {
             setJenis(nilaiBaru)
             setHalaman(1)
           }}
-          opsi={JENIS_DOKUMEN}
+          opsi={JENIS_DOKUMEN.filter((jenis) => jenis.aktif !== false)}
         />
         <PilihFilter
           label="Tahun"

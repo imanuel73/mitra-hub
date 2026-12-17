@@ -1,4 +1,7 @@
 // Data contoh riwayat aktivitas (audit trail) untuk pengembangan (SESI 4).
+// Aktivitas hanya ditambah (append-only); tidak ada fungsi ubah atau hapus.
+
+import { tentukanJenisEntitas } from '../constants/aktivitas.js'
 
 function jamLalu(jumlahJam) {
   const waktu = new Date()
@@ -6,7 +9,15 @@ function jamLalu(jumlahJam) {
   return waktu.toISOString()
 }
 
-export function catatAktivitasContoh({ aktor, peran, aksi, dokumenId, keterangan }) {
+export function catatAktivitasContoh({
+  aktor,
+  peran,
+  aksi,
+  dokumenId,
+  keterangan,
+  jenisEntitas,
+  entitasId,
+}) {
   AKTIVITAS_CONTOH.unshift({
     id: `akt-baru-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
     waktu: new Date().toISOString(),
@@ -14,6 +25,9 @@ export function catatAktivitasContoh({ aktor, peran, aksi, dokumenId, keterangan
     peran,
     aksi,
     dokumenId,
+    jenisEntitas:
+      jenisEntitas ?? tentukanJenisEntitas({ dokumenId, keterangan }),
+    entitasId: entitasId ?? dokumenId ?? null,
     keterangan,
   })
   return AKTIVITAS_CONTOH[0]
@@ -27,6 +41,8 @@ export const AKTIVITAS_CONTOH = [
     peran: 'opd',
     aksi: 'kirim',
     dokumenId: 'dok-001',
+    jenisEntitas: 'dokumen',
+    entitasId: 'dok-001',
     keterangan: 'Mengirim dokumen untuk diverifikasi.',
   },
   {
@@ -36,6 +52,8 @@ export const AKTIVITAS_CONTOH = [
     peran: 'verifikator',
     aksi: 'mulai_periksa',
     dokumenId: 'dok-002',
+    jenisEntitas: 'dokumen',
+    entitasId: 'dok-002',
     keterangan: 'Memulai pemeriksaan dokumen.',
   },
   {
@@ -45,6 +63,8 @@ export const AKTIVITAS_CONTOH = [
     peran: 'verifikator',
     aksi: 'minta_perbaikan',
     dokumenId: 'dok-003',
+    jenisEntitas: 'dokumen',
+    entitasId: 'dok-003',
     keterangan: 'Meminta perbaikan tabel rekap.',
   },
   {
@@ -54,6 +74,8 @@ export const AKTIVITAS_CONTOH = [
     peran: 'opd',
     aksi: 'ajukan_kembali',
     dokumenId: 'dok-007',
+    jenisEntitas: 'dokumen',
+    entitasId: 'dok-007',
     keterangan: 'Mengirim ulang dokumen setelah perbaikan.',
   },
   {
@@ -63,6 +85,8 @@ export const AKTIVITAS_CONTOH = [
     peran: 'verifikator',
     aksi: 'setujui',
     dokumenId: 'dok-004',
+    jenisEntitas: 'dokumen',
+    entitasId: 'dok-004',
     keterangan: 'Merekomendasikan dokumen untuk persetujuan publikasi.',
   },
   {
@@ -72,6 +96,8 @@ export const AKTIVITAS_CONTOH = [
     peran: 'admin_balitbang',
     aksi: 'publikasi',
     dokumenId: 'dok-011',
+    jenisEntitas: 'dokumen',
+    entitasId: 'dok-011',
     keterangan: 'Menyetujui dan menayangkan dokumen di repository publik.',
   },
   {
@@ -81,6 +107,8 @@ export const AKTIVITAS_CONTOH = [
     peran: 'opd',
     aksi: 'unggah',
     dokumenId: 'dok-008',
+    jenisEntitas: 'dokumen',
+    entitasId: 'dok-008',
     keterangan: 'Membuat draft dokumen baru.',
   },
   {
@@ -90,6 +118,8 @@ export const AKTIVITAS_CONTOH = [
     peran: 'opd',
     aksi: 'unggah',
     dokumenId: 'dok-017',
+    jenisEntitas: 'dokumen',
+    entitasId: 'dok-017',
     keterangan: 'Mengunggah dokumen kajian baru.',
   },
   {
@@ -99,6 +129,8 @@ export const AKTIVITAS_CONTOH = [
     peran: 'verifikator',
     aksi: 'tolak',
     dokumenId: 'dok-013',
+    jenisEntitas: 'dokumen',
+    entitasId: 'dok-013',
     keterangan: 'Menolak dokumen karena metode sampel tidak dijelaskan.',
   },
   {
@@ -108,6 +140,8 @@ export const AKTIVITAS_CONTOH = [
     peran: 'admin_balitbang',
     aksi: 'arsipkan',
     dokumenId: 'dok-012',
+    jenisEntitas: 'dokumen',
+    entitasId: 'dok-012',
     keterangan: 'Mengarsipkan dokumen lama.',
   },
 ]

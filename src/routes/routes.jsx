@@ -1,5 +1,6 @@
 import { PERAN, DAFTAR_PERAN, MENU_PER_PERAN } from '../constants/menu'
 import {
+  PERAN_MASTER,
   PERAN_PERSETUJUAN,
   PATH_AKSES_DITOLAK,
 } from '../constants/peran'
@@ -18,6 +19,14 @@ import DetailDokumenOpd from '../pages/opd/DetailDokumenOpd'
 import MenungguPersetujuan from '../pages/balitbang/MenungguPersetujuan'
 import DokumenTerverifikasi from '../pages/balitbang/DokumenTerverifikasi'
 import Komponen from '../pages/Komponen'
+import KategoriSektor from '../pages/admin/KategoriSektor'
+import JenisDokumen from '../pages/admin/JenisDokumen'
+import KataKunciStandar from '../pages/admin/KataKunciStandar'
+import DataOpd from '../pages/admin/DataOpd'
+import PenggunaHakAkses from '../pages/admin/PenggunaHakAkses'
+import RiwayatAktivitas from '../pages/admin/RiwayatAktivitas'
+import LaporanStatistik from '../pages/admin/LaporanStatistik'
+import PengaturanSistem from '../pages/admin/PengaturanSistem'
 
 // Halaman fitur per id menu. Id yang belum punya halaman memakai PlaceholderPage.
 const HALAMAN_KHUSUS = {
@@ -30,7 +39,43 @@ const HALAMAN_KHUSUS = {
   'admin_balitbang-menunggu-persetujuan': <MenungguPersetujuan />,
   'admin_balitbang-terverifikasi': <DokumenTerverifikasi />,
   'admin-komponen': <Komponen />,
+  'super_admin-kategori': <KategoriSektor />,
+  'admin_balitbang-kategori': <KategoriSektor />,
+  'super_admin-jenis-dokumen': <JenisDokumen />,
+  'admin_balitbang-jenis-dokumen': <JenisDokumen />,
+  'super_admin-kata-kunci': <KataKunciStandar />,
+  'admin_balitbang-kata-kunci': <KataKunciStandar />,
+  'super_admin-opd': <DataOpd />,
+  'admin_balitbang-opd': <DataOpd />,
+  'super_admin-pengguna': <PenggunaHakAkses />,
+  'admin_balitbang-pengguna': <PenggunaHakAkses />,
+  'super_admin-audit': <RiwayatAktivitas />,
+  'admin_balitbang-audit': <RiwayatAktivitas />,
+  'super_admin-laporan': <LaporanStatistik />,
+  'admin_balitbang-laporan': <LaporanStatistik />,
+  'super_admin-pengaturan': <PengaturanSistem />,
 }
+
+// Halaman data master: hanya Admin Balitbang dan Super Admin.
+const KUNCI_HALAMAN_MASTER = [
+  'super_admin-kategori',
+  'admin_balitbang-kategori',
+  'super_admin-jenis-dokumen',
+  'admin_balitbang-jenis-dokumen',
+  'super_admin-kata-kunci',
+  'admin_balitbang-kata-kunci',
+  'super_admin-opd',
+  'admin_balitbang-opd',
+  'super_admin-pengguna',
+  'admin_balitbang-pengguna',
+  'super_admin-audit',
+  'admin_balitbang-audit',
+  'super_admin-laporan',
+  'admin_balitbang-laporan',
+]
+
+// Halaman pengaturan sistem: khusus Super Admin.
+const KUNCI_HALAMAN_SUPER_ADMIN = ['super_admin-pengaturan']
 
 // Halaman persetujuan: khusus Admin Balitbang dan Super Admin.
 const KUNCI_HALAMAN_PERSETUJUAN = [
@@ -93,12 +138,23 @@ export const daftarRute = DAFTAR_PERAN.flatMap((peran) =>
 
       const kunci = `${peran.kunci}-${item.id}`
       const halamanPersetujuan = KUNCI_HALAMAN_PERSETUJUAN.includes(kunci)
+      const halamanMaster = KUNCI_HALAMAN_MASTER.includes(kunci)
+      const halamanSuperAdmin = KUNCI_HALAMAN_SUPER_ADMIN.includes(kunci)
 
       return {
         kunci,
         path: item.path,
-        peran: halamanPersetujuan ? PERAN_PERSETUJUAN : peran.kunci,
-        tolakKe: halamanPersetujuan ? PATH_AKSES_DITOLAK : undefined,
+        peran: halamanPersetujuan
+          ? PERAN_PERSETUJUAN
+          : halamanSuperAdmin
+            ? 'super_admin'
+            : halamanMaster
+              ? PERAN_MASTER
+              : peran.kunci,
+        tolakKe:
+          halamanPersetujuan || halamanMaster || halamanSuperAdmin
+            ? PATH_AKSES_DITOLAK
+            : undefined,
         elemen,
       }
     }),

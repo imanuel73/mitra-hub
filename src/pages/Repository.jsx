@@ -20,8 +20,8 @@ import PesanKosong from '../components/ui/PesanKosong'
 import PilihFilter from '../components/ui/PilihFilter'
 import useMuatData from '../hooks/useMuatData'
 import { useAuth } from '../context/AuthContext'
-import { ambilJenisDokumen, JENIS_DOKUMEN } from '../constants/jenisDokumen'
-import { ambilSektor, SEKTOR } from '../constants/sektor'
+import { ambilJenisDokumen } from '../constants/jenisDokumen'
+import { ambilSektor } from '../constants/sektor'
 import {
   daftarRepositoryDokumen,
   opsiFilterRepository,
@@ -337,14 +337,14 @@ export default function Repository() {
               label="Jenis kajian"
               nilai={jenis}
               onUbah={buatPengubah(setJenis)}
-              opsi={JENIS_DOKUMEN}
+              opsi={opsi?.jenis ?? []}
               semua="Semua jenis"
             />
             <PilihFilter
               label="Sektor"
               nilai={sektor}
               onUbah={buatPengubah(setSektor)}
-              opsi={SEKTOR}
+              opsi={opsi?.sektor ?? []}
               semua="Semua sektor"
             />
             <PilihFilter

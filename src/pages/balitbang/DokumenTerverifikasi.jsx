@@ -58,7 +58,7 @@ export default function DokumenTerverifikasi() {
         perHalaman: PER_HALAMAN,
       }),
       daftarTahunDokumen(),
-      daftarOpd(),
+      daftarOpd({ aktif: true }),
     ])
     return { daftar, daftarTahun, daftarOpdSemua }
   }, [cariAktif, opd, sektor, publikasi, tahunFilter, halaman])
@@ -184,7 +184,7 @@ export default function DokumenTerverifikasi() {
             setSektor(nilaiBaru)
             setHalaman(1)
           }}
-          opsi={SEKTOR}
+          opsi={SEKTOR.filter((sektor) => sektor.aktif !== false)}
         />
         <PilihFilter
           label="Publikasi"

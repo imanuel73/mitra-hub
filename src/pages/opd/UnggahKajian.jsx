@@ -8,11 +8,13 @@ import PesanKosong from '../../components/ui/PesanKosong'
 import UnggahBerkas from '../../components/ui/UnggahBerkas'
 import useMuatData from '../../hooks/useMuatData'
 import { useAuth } from '../../context/AuthContext'
-import { SEKTOR } from '../../constants/sektor'
-import { JENIS_DOKUMEN } from '../../constants/jenisDokumen'
+import { daftarSektorAktif, subkategoriSektor } from '../../constants/sektor'
+import { daftarJenisAktif } from '../../constants/jenisDokumen'
 import { TINGKAT_AKSES } from '../../constants/tingkatAkses'
+import { PENGATURAN_AWAL, terimaBerkas } from '../../constants/pengaturan'
 import { cariOpdDariNama, detailOpd } from '../../services/opdService'
 import { buatDokumen } from '../../services/dokumenService'
+import { ambilPengaturan, periksaBerkasPengaturan } from '../../services/pengaturanService'
 
 const KELAS_INPUT =
   'w-full rounded-xl border border-line bg-surface px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25 aria-[invalid=true]:border-red-500'
@@ -90,6 +92,22 @@ export default function UnggahKajian() {
   const [galat, setGalat] = useState({})
   const [pesan, setPesan] = useState(null)
   const [sedangSimpan, setSedangSimpan] = useState(false)
+  const [sentuhIzin, setSentuhIzin] = useState(false)
+
+  const { data: pengaturanSistem } = useMuatData(() => ambilPengaturan(), [])
+  const pengaturanAktif = pengaturanSistem ?? PENGATURAN_AWAL
+
+  useEffect(() => {
+    if (!pengaturanSistem || sentuhIzin) return
+    setNilai((sebelumnya) => ({
+      ...sebelumnya,
+      izinUnduh: Boolean(pengaturanSistem.izinUnduhDefault),
+    }))
+  }, [pengaturanSistem, sentuhIzin])
+
+  const sektorAktif = daftarSektorAktif()
+  const jenisAktif = daftarJenisAktif()
+  const subbidangTersedia = subkategoriSektor(nilai.sektor, { hanyaAktif: true })
 
   const { data: profil, memuat } = useMuatData(async () => {
     const opd = await cariOpdDariNama(pengguna?.opd)
@@ -116,8 +134,15 @@ export default function UnggahKajian() {
     const lengkap = mode === 'kirim'
     const galatBaru = validasi(nilai, { lengkap })
 
-    if (lengkap && !berkas) {
-      galatBaru.berkas = 'Berkas dokumen wajib dipilih sebelum dikirim.'
+    if (lengkap) {
+      // Validasi ekstensi dan ukuran di UI saja. Backend asli WAJIB memeriksa
+      // ekstensi dan tipe konten (MIME) berkas, bukan hanya nama file.
+      if (!berkas) {
+        galatBaru.berkas = 'Berkas dokumen wajib dipilih sebelum dikirim.'
+      } else {
+        const periksa = periksaBerkasPengaturan(berkas, pengaturanAktif)
+        if (!periksa.boleh) galatBaru.berkas = periksa.alasan
+      }
     }
     setGalat(galatBaru)
 
@@ -254,7 +279,7 @@ export default function UnggahKajian() {
                   className={KELAS_INPUT}
                 >
                   <option value="">Pilih jenis</option>
-                  {JENIS_DOKUMEN.map((jenis) => (
+                  {jenisAktif.map((jenis) => (
                     <option key={jenis.kunci} value={jenis.kunci}>
                       {jenis.nama}
                     </option>
@@ -271,7 +296,7 @@ export default function UnggahKajian() {
                   className={KELAS_INPUT}
                 >
                   <option value="">Pilih sektor</option>
-                  {SEKTOR.map((sektor) => (
+                  {sektorAktif.map((sektor) => (
                     <option key={sektor.kunci} value={sektor.kunci}>
                       {sektor.nama}
                     </option>
@@ -287,11 +312,17 @@ export default function UnggahKajian() {
                 <input
                   id="subbidang"
                   type="text"
+                  list="daftar-subbidang"
                   value={nilai.subbidang}
                   onChange={ubah('subbidang')}
                   placeholder="Contoh: UMKM"
                   className={KELAS_INPUT}
                 />
+                <datalist id="daftar-subbidang">
+                  {subbidangTersedia.map((sub) => (
+                    <option key={sub.kunci} value={sub.nama} />
+                  ))}
+                </datalist>
               </Bidang>
 
               <Bidang id="lokasi" label="Lokasi kajian" wajib galat={galat.lokasi}>
@@ -386,6 +417,8 @@ export default function UnggahKajian() {
               <div>
                 <UnggahBerkas
                   label="Berkas dokumen"
+                  terima={terimaBerkas(pengaturanAktif)}
+                  ukuranMaksMB={pengaturanAktif.ukuranMaksMB}
                   berkas={berkas}
                   onPilih={(berkasBaru) => {
                     setBerkas(berkasBaru)
@@ -421,9 +454,10 @@ export default function UnggahKajian() {
                 label="Izinkan unduh"
                 keterangan="File boleh diunduh pengguna yang berhak."
                 dicentang={nilai.izinUnduh}
-                onUbah={(dicentang) =>
+                onUbah={(dicentang) => {
+                  setSentuhIzin(true)
                   setNilai((sebelumnya) => ({ ...sebelumnya, izinUnduh: dicentang }))
-                }
+                }}
               />
 
               <Bidang

@@ -21,7 +21,9 @@ import { JENIS_DOKUMEN, ambilJenisDokumen } from '../../constants/jenisDokumen'
 import { SEKTOR, ambilSektor } from '../../constants/sektor'
 import { TINGKAT_AKSES, ambilTingkatAkses } from '../../constants/tingkatAkses'
 import { ambilStatus } from '../../constants/statusDokumen'
+import { PENGATURAN_AWAL, terimaBerkas } from '../../constants/pengaturan'
 import { cariOpdDariNama } from '../../services/opdService'
+import { ambilPengaturan, periksaBerkasPengaturan } from '../../services/pengaturanService'
 import {
   detailDokumen,
   kirimDokumen,
@@ -92,6 +94,9 @@ export default function DetailDokumenOpd() {
   const [notifikasi, setNotifikasi] = useState(null)
   const [sedangSimpan, setSedangSimpan] = useState(false)
 
+  const { data: pengaturanSistem } = useMuatData(() => ambilPengaturan(), [])
+  const pengaturanAktif = pengaturanSistem ?? PENGATURAN_AWAL
+
   const { data, memuat, galat: galatMuat } = useMuatData(async () => {
     const opd = await cariOpdDariNama(pengguna?.opd)
     const dokumen = await detailDokumen(id)
@@ -160,6 +165,15 @@ export default function DetailDokumenOpd() {
         teks: 'Periksa kembali isian yang ditandai sebelum melanjutkan.',
       })
       return false
+    }
+    if (berkasBaru) {
+      // Validasi ekstensi dan ukuran di UI saja. Backend asli WAJIB memeriksa
+      // ekstensi dan tipe konten (MIME) berkas, bukan hanya nama file.
+      const periksa = periksaBerkasPengaturan(berkasBaru, pengaturanAktif)
+      if (!periksa.boleh) {
+        setNotifikasi({ jenis: 'galat', teks: periksa.alasan })
+        return false
+      }
     }
     await perbaruiDokumenOpd(id, siapkanData(), {
       aktor: pengguna?.nama,
@@ -422,7 +436,9 @@ export default function DetailDokumenOpd() {
                   className={KELAS_INPUT}
                 >
                   <option value="">Pilih jenis</option>
-                  {JENIS_DOKUMEN.map((jenis) => (
+                  {JENIS_DOKUMEN.filter(
+                    (jenis) => jenis.aktif !== false || jenis.kunci === nilai?.jenis,
+                  ).map((jenis) => (
                     <option key={jenis.kunci} value={jenis.kunci}>
                       {jenis.nama}
                     </option>
@@ -440,7 +456,9 @@ export default function DetailDokumenOpd() {
                   className={KELAS_INPUT}
                 >
                   <option value="">Pilih sektor</option>
-                  {SEKTOR.map((sektor) => (
+                  {SEKTOR.filter(
+                    (sektor) => sektor.aktif !== false || sektor.kunci === nilai?.sektor,
+                  ).map((sektor) => (
                     <option key={sektor.kunci} value={sektor.kunci}>
                       {sektor.nama}
                     </option>
@@ -584,7 +602,9 @@ export default function DetailDokumenOpd() {
               {bolehUbah && (
                 <UnggahBerkas
                   label="Unggah ulang berkas"
-                  keterangan="Opsional. Pilih berkas baru jika file perlu diganti."
+                  keterangan={`Opsional. Pilih berkas baru jika file perlu diganti. Format ${terimaBerkas(pengaturanAktif).replaceAll(',', ', ')}. Ukuran maksimal ${pengaturanAktif.ukuranMaksMB} MB.`}
+                  terima={terimaBerkas(pengaturanAktif)}
+                  ukuranMaksMB={pengaturanAktif.ukuranMaksMB}
                   berkas={berkasBaru}
                   onPilih={(berkas) => {
                     setBerkasBaru(berkas)

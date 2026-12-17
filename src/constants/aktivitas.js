@@ -14,8 +14,43 @@ export const AKSI_AKTIVITAS = {
   arsipkan: { label: 'Arsipkan', kelas: 'bg-neutral-500/10 text-neutral-600' },
   tugaskan: { label: 'Tugaskan verifikator', kelas: 'bg-blue-500/10 text-blue-700' },
   ubah: { label: 'Ubah metadata', kelas: 'bg-slate-500/10 text-slate-700' },
+  tambah_data: { label: 'Tambah data master', kelas: 'bg-emerald-500/10 text-emerald-700' },
+  ubah_data: { label: 'Ubah data master', kelas: 'bg-blue-500/10 text-blue-700' },
+  nonaktifkan_data: { label: 'Nonaktifkan data', kelas: 'bg-amber-500/10 text-amber-700' },
+  aktifkan_data: { label: 'Aktifkan data', kelas: 'bg-emerald-500/10 text-emerald-700' },
+  hapus_data: { label: 'Hapus data', kelas: 'bg-red-500/10 text-red-700' },
+  atur_kata_sandi: { label: 'Atur ulang kata sandi', kelas: 'bg-violet-500/10 text-violet-700' },
+  ubah_pengaturan: { label: 'Ubah pengaturan', kelas: 'bg-blue-500/10 text-blue-700' },
 }
 
 export function ambilAksi(kunci) {
   return AKSI_AKTIVITAS[kunci] ?? { label: kunci, kelas: 'bg-surface-muted text-ink-muted' }
+}
+
+// Jenis entitas untuk filter riwayat aktivitas (activity_logs.entity_type).
+export const JENIS_ENTITAS_AKTIVITAS = {
+  dokumen: 'Dokumen',
+  sektor: 'Sektor dan Subkategori',
+  jenis_dokumen: 'Jenis Dokumen',
+  kata_kunci: 'Kata Kunci Standar',
+  opd: 'OPD',
+  pengguna: 'Pengguna',
+  pengaturan: 'Pengaturan Sistem',
+  sistem: 'Sistem',
+}
+
+// Menentukan jenis entitas dari catatan aktivitas. Data lama (sebelum
+// activity_logs punya entity_type) dikenali dari dokumenId atau keterangan.
+export function tentukanJenisEntitas(aktivitas) {
+  if (!aktivitas) return 'sistem'
+  if (aktivitas.jenisEntitas) return aktivitas.jenisEntitas
+  if (aktivitas.dokumenId) return 'dokumen'
+  const teks = String(aktivitas.keterangan ?? '').toLowerCase()
+  if (teks.includes('pengaturan sistem')) return 'pengaturan'
+  if (teks.includes('pengguna')) return 'pengguna'
+  if (teks.includes('kata kunci')) return 'kata_kunci'
+  if (teks.includes('jenis dokumen')) return 'jenis_dokumen'
+  if (teks.includes('sektor') || teks.includes('subkategori')) return 'sektor'
+  if (teks.includes('opd')) return 'opd'
+  return 'sistem'
 }

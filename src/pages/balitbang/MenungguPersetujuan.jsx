@@ -48,7 +48,7 @@ export default function MenungguPersetujuan() {
         perHalaman: PER_HALAMAN,
       }),
       daftarTahunDokumen(),
-      daftarOpd(),
+      daftarOpd({ aktif: true }),
     ])
     return { daftar, daftarTahun, daftarOpdSemua }
   }, [cariAktif, opd, sektor, tahunFilter, halaman])
@@ -172,7 +172,7 @@ export default function MenungguPersetujuan() {
             setSektor(nilaiBaru)
             setHalaman(1)
           }}
-          opsi={SEKTOR}
+          opsi={SEKTOR.filter((sektor) => sektor.aktif !== false)}
         />
         <PilihFilter
           label="Tahun"
