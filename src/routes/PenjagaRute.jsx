@@ -3,11 +3,12 @@ import { useAuth } from '../context/AuthContext'
 import {
   PERAN,
   PATH_AKSES_DITOLAK,
-  butuhPeranPersetujuan,
+  butuhAksesDitolak,
 } from '../constants/peran'
 
 // Penjaga 1: pengguna harus sudah masuk.
-// Tamu yang membuka halaman persetujuan diarahkan ke Akses Ditolak.
+// Tamu yang membuka halaman persetujuan atau repository internal diarahkan
+// ke Akses Ditolak.
 // Catatan: penjagaan ini hanya untuk kenyamanan pengguna di front end.
 // Backend asli wajib memeriksa sesi dan peran pada setiap permintaan.
 export function PerluMasuk({ children }) {
@@ -15,7 +16,7 @@ export function PerluMasuk({ children }) {
   const lokasi = useLocation()
 
   if (!pengguna) {
-    if (butuhPeranPersetujuan(lokasi.pathname)) {
+    if (butuhAksesDitolak(lokasi.pathname)) {
       return <Navigate to={PATH_AKSES_DITOLAK} replace />
     }
     return <Navigate to="/masuk" replace state={{ dari: lokasi.pathname }} />

@@ -59,6 +59,33 @@ export function butuhPeranPersetujuan(pathname) {
   )
 }
 
+// Halaman repository internal: khusus Admin Balitbang dan Super Admin.
+// Tamu yang membuka alamat ini diarahkan ke Akses Ditolak.
+export const PATH_REPOSITORY_INTERNAL = [
+  '/admin/repository',
+  '/balitbang/repository',
+]
+
+// Halaman Operator OPD yang hanya boleh dibuka peran OPD.
+export const PATH_OPD_TERBATAS = [
+  '/opd/menunggu-verifikasi',
+  '/opd/terverifikasi',
+  '/opd/profil',
+]
+
+// Tamu yang membuka halaman terbatas diarahkan ke Akses Ditolak.
+export function butuhAksesDitolak(pathname) {
+  return (
+    butuhPeranPersetujuan(pathname) ||
+    PATH_REPOSITORY_INTERNAL.some(
+      (path) => pathname === path || pathname.startsWith(`${path}/`),
+    ) ||
+    PATH_OPD_TERBATAS.some(
+      (path) => pathname === path || pathname.startsWith(`${path}/`),
+    )
+  )
+}
+
 // Peran default saat aplikasi dibuka.
 export const PERAN_DEFAULT = 'admin_balitbang'
 

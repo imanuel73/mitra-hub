@@ -3,13 +3,16 @@
 // (status publikasi Dipublikasikan). Hanya Admin Balitbang yang berwenang.
 
 import { DOKUMEN_CONTOH } from '../mocks/dokumen.js'
-import { PERAN_PERSETUJUAN } from '../constants/peran.js'
+import { PERAN_MASTER, PERAN_PERSETUJUAN } from '../constants/peran.js'
+import { STATUS_DOKUMEN, STATUS_VERIFIKASI } from '../constants/statusDokumen.js'
 import { salin, tunda } from './pembantu.js'
 import { simpanDataContoh } from './penyimpananContoh.js'
 import { catatPerubahanStatus } from './verifikasiService.js'
 import {
   CATATAN_PERBAIKAN_TERSIMPAN,
+  RIWAYAT_TERSIMPAN,
   catatanPerbaikanContoh,
+  riwayatStatusContoh,
 } from '../mocks/verifikasiDokumen.js'
 
 function cariDokumen(id) {
@@ -176,7 +179,7 @@ export async function kembalikanDariPersetujuan(
  * Admin Balitbang atau Super Admin mengarsipkan dokumen terverifikasi.
  * Dokumen tidak dihapus dan seluruh riwayatnya tetap tersimpan.
  */
-export async function arsipkanDokumen(id, { aktor, peran, opd } = {}) {
+export async function arsipkanDokumen(id, { aktor, peran, opd, alasan } = {}) {
   await tunda()
   const dokumen = cariDokumen(id)
   pastikanBerwenang(dokumen, { aktor, peran, opd })
@@ -185,14 +188,119 @@ export async function arsipkanDokumen(id, { aktor, peran, opd } = {}) {
     throw new Error('Dokumen hanya dapat diarsipkan setelah berstatus Terverifikasi.')
   }
 
+  const isiAlasan = String(alasan ?? '').trim()
+  // Simpan status sebelum pengarsipan agar dapat dipulihkan kembali.
+  dokumen.statusVerifikasiSebelumArsip = dokumen.statusVerifikasi
+  dokumen.statusPublikasiSebelumArsip = dokumen.statusPublikasi
   dokumen.statusPublikasi = 'diarsipkan'
   catatPerubahanStatus(dokumen, {
     statusBaru: 'diarsipkan',
     aksi: 'arsipkan',
     aktor,
     peran,
-    keterangan: 'Mengarsipkan dokumen tanpa menghapus riwayat.',
+    keterangan: isiAlasan
+      ? `Mengarsipkan dokumen tanpa menghapus riwayat. Alasan: ${isiAlasan}`
+      : 'Mengarsipkan dokumen tanpa menghapus riwayat.',
   })
 
   return salin(dokumen)
+}
+
+const STATUS_DIPULIHKAN_VALID = STATUS_VERIFIKASI.filter(
+  (kunci) => kunci !== 'diarsipkan',
+)
+
+function pastikanAdminArsip({ aktor, peran } = {}) {
+  if (!aktor) {
+    throw new Error('Nama pengguna tidak diketahui. Silakan masuk kembali.')
+  }
+  if (!PERAN_MASTER.includes(peran)) {
+    throw new Error(
+      'Hanya Admin Balitbang atau Super Admin yang dapat mengeluarkan dokumen dari arsip.',
+    )
+  }
+}
+
+/**
+ * Admin Balitbang atau Super Admin mengeluarkan dokumen dari arsip.
+ * Status dikembalikan ke status sebelum pengarsipan dari riwayat status.
+ * Bila status sebelumnya tidak dapat ditentukan, dokumen dikembalikan ke
+ * Terverifikasi (belum dipublikasikan). Riwayat tidak dihapus.
+ */
+export async function keluarkanDariArsip(
+  id,
+  { aktor, peran, opd, alasan } = {},
+) {
+  await tunda()
+  const dokumen = cariDokumen(id)
+  pastikanAdminArsip({ aktor, peran })
+
+  if (
+    dokumen.statusVerifikasi !== 'diarsipkan' &&
+    dokumen.statusPublikasi !== 'diarsipkan'
+  ) {
+    throw new Error(
+      'Hanya dokumen berstatus Diarsipkan yang dapat dikeluarkan dari arsip.',
+    )
+  }
+
+  const riwayat = RIWAYAT_TERSIMPAN[id] ?? riwayatStatusContoh(dokumen)
+  const entriArsip = riwayat.find((item) => item.aksi === 'arsipkan')
+  const pernahDipublikasikan =
+    riwayat.some((item) => item.aksi === 'publikasi') ||
+    dokumen.statusPublikasiSebelumArsip === 'dipublikasikan'
+
+  let statusVerifikasi = entriArsip?.statusLama
+  if (statusVerifikasi === 'dipublikasikan') statusVerifikasi = 'terverifikasi'
+
+  let fallback = false
+  if (!STATUS_DIPULIHKAN_VALID.includes(statusVerifikasi)) {
+    const dariSimpanan = dokumen.statusVerifikasiSebelumArsip
+    if (STATUS_DIPULIHKAN_VALID.includes(dariSimpanan)) {
+      statusVerifikasi = dariSimpanan
+    } else {
+      statusVerifikasi = 'terverifikasi'
+      fallback = true
+    }
+  }
+
+  const statusPublikasi =
+    !fallback &&
+    pernahDipublikasikan &&
+    statusVerifikasi === 'terverifikasi'
+      ? 'dipublikasikan'
+      : 'belum_dipublikasikan'
+
+  const isiAlasan = String(alasan ?? '').trim()
+  const labelStatus = STATUS_DOKUMEN[statusVerifikasi]?.label ?? statusVerifikasi
+  let keterangan = fallback
+    ? 'Mengeluarkan dokumen dari arsip. Status sebelumnya tidak dapat ditentukan, dokumen dikembalikan ke Terverifikasi (belum dipublikasikan).'
+    : `Mengeluarkan dokumen dari arsip. Status dikembalikan ke ${labelStatus}${
+        statusPublikasi === 'dipublikasikan'
+          ? ' dan ditayangkan kembali di repository sesuai hak akses'
+          : ''
+      }.`
+  if (isiAlasan) keterangan += ` Alasan: ${isiAlasan}`
+
+  dokumen.statusPublikasi = statusPublikasi
+  if (statusPublikasi === 'dipublikasikan' && !dokumen.tanggalPublikasi) {
+    dokumen.tanggalPublikasi = new Date().toISOString()
+  }
+  delete dokumen.statusVerifikasiSebelumArsip
+  delete dokumen.statusPublikasiSebelumArsip
+
+  catatPerubahanStatus(dokumen, {
+    statusBaru: statusVerifikasi,
+    aksi: 'keluarkan_arsip',
+    aktor,
+    peran,
+    keterangan,
+  })
+
+  return {
+    dokumen: salin(dokumen),
+    statusDipulihkan: statusVerifikasi,
+    statusPublikasiDipulihkan: statusPublikasi,
+    fallback,
+  }
 }

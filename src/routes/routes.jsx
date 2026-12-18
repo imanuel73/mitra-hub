@@ -30,13 +30,22 @@ import PengaturanSistem from '../pages/admin/PengaturanSistem'
 import RiwayatPengajuan from '../pages/opd/RiwayatPengajuan'
 import RiwayatVerifikasi from '../pages/verifikator/RiwayatVerifikasi'
 import RiwayatPerubahanStatus from '../pages/admin/RiwayatPerubahanStatus'
+import RepositoryInternal from '../pages/admin/RepositoryInternal'
+import MenungguVerifikasi from '../pages/opd/MenungguVerifikasi'
+import DokumenTerverifikasiOpd from '../pages/opd/DokumenTerverifikasi'
+import ProfilOpd from '../pages/opd/ProfilOpd'
 
 // Halaman fitur per id menu. Id yang belum punya halaman memakai PlaceholderPage.
 const HALAMAN_KHUSUS = {
+  'super_admin-repository': <RepositoryInternal />,
+  'admin_balitbang-repository': <RepositoryInternal />,
   'opd-unggah': <UnggahKajian />,
   'opd-dokumen-saya': <DokumenSaya />,
   'opd-perbaikan': <PerluPerbaikan />,
   'opd-riwayat': <RiwayatPengajuan />,
+  'opd-menunggu': <MenungguVerifikasi />,
+  'opd-terverifikasi': <DokumenTerverifikasiOpd />,
+  'opd-profil': <ProfilOpd />,
   'verifikator-tugas-saya': <TugasSaya />,
   'verifikator-verifikasi': <TugasSaya />,
   'verifikator-riwayat': <RiwayatVerifikasi />,
@@ -65,6 +74,8 @@ const HALAMAN_KHUSUS = {
 
 // Halaman data master: hanya Admin Balitbang dan Super Admin.
 const KUNCI_HALAMAN_MASTER = [
+  'super_admin-repository',
+  'admin_balitbang-repository',
   'super_admin-kategori',
   'admin_balitbang-kategori',
   'super_admin-jenis-dokumen',
@@ -87,7 +98,13 @@ const KUNCI_HALAMAN_MASTER = [
 const KUNCI_HALAMAN_SUPER_ADMIN = ['super_admin-pengaturan']
 
 // Halaman riwayat OPD dan verifikator: peran lain diarahkan ke Akses Ditolak.
-const KUNCI_HALAMAN_TOLAK_AKSES = ['opd-riwayat', 'verifikator-riwayat']
+const KUNCI_HALAMAN_TOLAK_AKSES = [
+  'opd-riwayat',
+  'opd-menunggu',
+  'opd-terverifikasi',
+  'opd-profil',
+  'verifikator-riwayat',
+]
 
 // Halaman persetujuan: khusus Admin Balitbang dan Super Admin.
 const KUNCI_HALAMAN_PERSETUJUAN = [

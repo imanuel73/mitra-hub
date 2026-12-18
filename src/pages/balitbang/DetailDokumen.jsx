@@ -16,6 +16,7 @@ import {
 } from 'lucide-react'
 import PageHeader from '../../components/layout/PageHeader'
 import Button from '../../components/ui/Button'
+import ConfirmModal from '../../components/ui/ConfirmModal'
 import Modal from '../../components/ui/Modal'
 import PesanKosong from '../../components/ui/PesanKosong'
 import PublikasiBadge from '../../components/ui/PublikasiBadge'
@@ -44,6 +45,7 @@ import {
 } from '../../services/verifikasiService'
 import {
   kembalikanDariPersetujuan,
+  keluarkanDariArsip,
   publikasikanDokumen,
   setujuiPublikasi,
 } from '../../services/persetujuanService'
@@ -152,6 +154,9 @@ export default function DetailDokumen() {
   const [modalKembalikanAdmin, setModalKembalikanAdmin] = useState(false)
   const [catatanAdmin, setCatatanAdmin] = useState('')
   const [galatAdmin, setGalatAdmin] = useState('')
+
+  const [modalKeluarkan, setModalKeluarkan] = useState(false)
+  const [alasanKeluarkan, setAlasanKeluarkan] = useState('')
 
   const { data, memuat, galat } = useMuatData(async () => {
     const dokumen = await detailDokumen(id)
@@ -375,6 +380,43 @@ export default function DetailDokumen() {
     } catch (kesalahan) {
       setNotifikasi({ jenis: 'galat', teks: kesalahan.message })
       setModalKembalikanAdmin(false)
+    } finally {
+      setSedangProses(false)
+    }
+  }
+
+  const bukaKeluarkan = () => {
+    setAlasanKeluarkan('')
+    setModalKeluarkan(true)
+  }
+
+  const jalankanKeluarkan = async () => {
+    setSedangProses(true)
+    try {
+      const hasil = await keluarkanDariArsip(id, {
+        aktor: pengguna?.nama,
+        peran: pengguna?.peran,
+        opd: pengguna?.opd ?? null,
+        alasan: alasanKeluarkan,
+      })
+      const labelStatus =
+        ambilStatus(hasil.statusDipulihkan)?.label ?? hasil.statusDipulihkan
+      setNotifikasi({
+        jenis: 'sukses',
+        teks: hasil.fallback
+          ? 'Status sebelumnya tidak dapat ditentukan. Dokumen dikembalikan ke Terverifikasi (belum dipublikasikan).'
+          : `Dokumen dikeluarkan dari arsip dan dikembalikan ke status ${labelStatus}${
+              hasil.statusPublikasiDipulihkan === 'dipublikasikan'
+                ? ' serta tampil kembali di repository sesuai hak akses.'
+                : ' (belum dipublikasikan).'
+            }`,
+      })
+      setModalKeluarkan(false)
+      setAlasanKeluarkan('')
+      setVersi((nilai) => nilai + 1)
+    } catch (kesalahan) {
+      setNotifikasi({ jenis: 'galat', teks: kesalahan.message })
+      setModalKeluarkan(false)
     } finally {
       setSedangProses(false)
     }
@@ -1018,6 +1060,26 @@ export default function DetailDokumen() {
               </Bagian>
             )}
 
+          {PERAN_PERSETUJUAN.includes(peran) &&
+            dokumen.statusVerifikasi === 'diarsipkan' && (
+              <Bagian judul="Dokumen diarsipkan" id="dokumen-diarsipkan">
+                <p className="mt-1.5 text-xs leading-relaxed text-ink-muted">
+                  Dokumen ini berstatus Diarsipkan dan tidak tampil di
+                  repository publik. Keluarkan dari arsip untuk mengembalikannya
+                  ke status sebelum pengarsipan.
+                </p>
+                <Button
+                  className="mt-4 w-full"
+                  varian="kedua"
+                  Ikon={RotateCcw}
+                  onClick={bukaKeluarkan}
+                  disabled={sedangProses}
+                >
+                  Keluarkan dari Arsip
+                </Button>
+              </Bagian>
+            )}
+
           {peran === 'admin_balitbang' && (
             <Bagian judul="Penugasan verifikator" id="penugasan-verifikator">
               <p className="mt-1.5 text-xs leading-relaxed text-ink-muted">
@@ -1329,6 +1391,44 @@ export default function DetailDokumen() {
           </p>
         </div>
       </Modal>
+
+      <ConfirmModal
+        terbuka={modalKeluarkan}
+        onTutup={() => {
+          if (!sedangProses) setModalKeluarkan(false)
+        }}
+        judul="Keluarkan dari arsip"
+        keterangan={`${dokumen.kode} · ${dokumen.judul}`}
+        labelKonfirmasi="Ya, keluarkan"
+        onKonfirmasi={jalankanKeluarkan}
+        sedangProses={sedangProses}
+      >
+        <div className="space-y-3">
+          <p
+            role="note"
+            className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs font-semibold leading-relaxed text-amber-700 dark:text-amber-300"
+          >
+            Dokumen ini akan kembali tampil sesuai status dan hak aksesnya sebelumnya.
+          </p>
+          <div>
+            <label
+              htmlFor="alasan-keluarkan-arsip-detail"
+              className="mb-1.5 block text-sm font-semibold text-ink"
+            >
+              Alasan (opsional)
+            </label>
+            <textarea
+              id="alasan-keluarkan-arsip-detail"
+              rows={3}
+              maxLength={300}
+              value={alasanKeluarkan}
+              onChange={(event) => setAlasanKeluarkan(event.target.value)}
+              placeholder="Contoh: dokumen kembali diaktifkan untuk ditinjau ulang."
+              className={KELAS_INPUT}
+            />
+          </div>
+        </div>
+      </ConfirmModal>
     </>
   )
 }
