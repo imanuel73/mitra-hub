@@ -9,6 +9,7 @@ import { buatHalaman, keHurufKecil, salin, tunda } from './pembantu.js'
 import { cekAksesRepository } from '../utils/aksesRepository.js'
 import { simpanDataContoh } from './penyimpananContoh.js'
 import { catatPerubahanStatus } from './verifikasiService.js'
+import { cariPenggunaMaster, getNamaOpd, getNamaPengguna } from './dataMaster.js'
 import {
   ambilJenisDokumen,
   daftarJenisAktif,
@@ -21,10 +22,24 @@ function opdDariKunci(kunci) {
 
 function lengkapi(dokumen) {
   const opd = opdDariKunci(dokumen.opd)
+  const pengunggahId =
+    dokumen.pengunggahId ?? cariPenggunaMaster(dokumen.pengunggah)?.email ?? null
+  const verifikatorId =
+    dokumen.verifikatorId ?? cariPenggunaMaster(dokumen.verifikator)?.email ?? null
   return {
     ...dokumen,
     opdData: opd ? { ...opd } : null,
-    opdNama: opd?.nama ?? 'OPD tidak dikenal',
+    opdNama: getNamaOpd(dokumen.opd) ?? 'OPD tidak dikenal',
+    pengunggahId,
+    pengunggah:
+      getNamaPengguna(pengunggahId ?? dokumen.pengunggah) ??
+      dokumen.pengunggah ??
+      '',
+    verifikatorId,
+    verifikator:
+      getNamaPengguna(verifikatorId ?? dokumen.verifikator) ??
+      dokumen.verifikator ??
+      null,
   }
 }
 
@@ -94,7 +109,10 @@ export async function daftarDokumen({
         statusDalam.includes(dokumen.statusVerifikasi)) &&
       (!statusPublikasi || dokumen.statusPublikasi === statusPublikasi) &&
       (!opd || dokumen.opd === opd) &&
-      (!verifikator || dokumen.verifikator === verifikator) &&
+      (!verifikator ||
+        lengkapi(dokumen).verifikator === verifikator ||
+        dokumen.verifikatorId === verifikator ||
+        dokumen.verifikator === verifikator) &&
       (!tahun || String(dokumen.tahun) === String(tahun)),
   ).sort((a, b) => bandingkan(a, b, urutan, arah))
 
@@ -222,6 +240,8 @@ export async function buatDokumen(data) {
     statusVerifikasi: diajukan ? 'menunggu_verifikasi' : 'draft',
     statusPublikasi: 'belum_dipublikasikan',
     pengunggah: data.pengunggah ?? '',
+    pengunggahId:
+      data.pengunggahId ?? cariPenggunaMaster(data.pengunggah)?.email ?? null,
     tanggalUnggah: new Date().toISOString(),
     verifikator: null,
     catatanVerifikasi: null,
@@ -234,12 +254,14 @@ export async function buatDokumen(data) {
   // dan bila langsung dikirim juga punya entri kirim. Bentuk entri sama
   // dengan yang ditulis catatPerubahanStatus.
   const aktor = data.pengunggah ?? 'Operator OPD'
+  const aktorId = dokumen.pengunggahId
   const waktuUnggah = dokumen.tanggalUnggah
   const riwayatAwal = [
     {
       id: `${dokumen.id}-unggah-${Date.now()}`,
       waktu: waktuUnggah,
       aktor,
+      aktorId,
       peran: 'opd',
       aksi: 'unggah',
       keterangan: 'Mengunggah dokumen kajian.',
@@ -252,6 +274,7 @@ export async function buatDokumen(data) {
       id: `${dokumen.id}-kirim-${Date.now()}`,
       waktu: new Date(Date.now() + 1).toISOString(),
       aktor,
+      aktorId,
       peran: 'opd',
       aksi: 'kirim',
       keterangan: 'Mengirim dokumen untuk diverifikasi.',

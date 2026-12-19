@@ -15,6 +15,7 @@ import {
 } from '../mocks/verifikasiDokumen.js'
 import { salin, tunda } from './pembantu.js'
 import { simpanDataContoh } from './penyimpananContoh.js'
+import { cariPenggunaMaster, getNamaPengguna } from './dataMaster.js'
 
 // Status yang boleh masuk ke tahap pemeriksaan.
 export const STATUS_BOLEH_MULAI = ['menunggu_verifikasi', 'diajukan_kembali']
@@ -57,12 +58,14 @@ export function catatPerubahanStatus(
   const riwayat = pastikanRiwayat(dokumen)
   const statusLama = dokumen.statusVerifikasi
   const waktu = new Date().toISOString()
+  const aktorId = cariPenggunaMaster(aktor)?.email ?? null
   dokumen.statusVerifikasi = statusBaru
 
   riwayat.unshift({
     id: `${dokumen.id}-${aksi}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
     waktu,
     aktor,
+    aktorId,
     peran,
     aksi,
     keterangan,
@@ -70,7 +73,14 @@ export function catatPerubahanStatus(
     statusBaru,
   })
 
-  catatAktivitasContoh({ aktor, peran, aksi, dokumenId: dokumen.id, keterangan })
+  catatAktivitasContoh({
+    aktor,
+    aktorId,
+    peran,
+    aksi,
+    dokumenId: dokumen.id,
+    keterangan,
+  })
   simpanDataContoh()
 }
 
@@ -100,7 +110,10 @@ export async function riwayatStatusDokumen(id) {
   const dokumen = DOKUMEN_CONTOH.find((item) => item.id === id)
   if (!dokumen) return []
   const riwayat = RIWAYAT_TERSIMPAN[id] ?? riwayatStatusContoh(dokumen)
-  return salin(riwayat)
+  return salin(riwayat).map((entri) => ({
+    ...entri,
+    aktor: getNamaPengguna(entri.aktorId ?? entri.aktor) ?? entri.aktor,
+  }))
 }
 
 /**
@@ -120,10 +133,13 @@ export async function catatanPerbaikanDokumen(id) {
   await tunda()
   const dokumen = DOKUMEN_CONTOH.find((item) => item.id === id)
   if (!dokumen) return []
-  if (CATATAN_PERBAIKAN_TERSIMPAN[id]) {
-    return salin(CATATAN_PERBAIKAN_TERSIMPAN[id])
-  }
-  return salin(catatanPerbaikanContoh(dokumen))
+  const mentah = CATATAN_PERBAIKAN_TERSIMPAN[id]
+    ? salin(CATATAN_PERBAIKAN_TERSIMPAN[id])
+    : salin(catatanPerbaikanContoh(dokumen))
+  return mentah.map((catatan) => ({
+    ...catatan,
+    oleh: getNamaPengguna(catatan.olehId ?? catatan.oleh) ?? catatan.oleh,
+  }))
 }
 
 /**
@@ -211,6 +227,7 @@ export async function kembalikanUntukPerbaikan(id, { aktor, catatan } = {}) {
     id: `${id}-revisi-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
     dokumenId: id,
     oleh: aktor,
+    olehId: cariPenggunaMaster(aktor)?.email ?? null,
     peran: 'verifikator',
     waktu,
     isi,
@@ -326,6 +343,7 @@ export async function tugaskanVerifikator(
   if (!nama) throw new Error('Verifikator wajib dipilih.')
 
   dokumen.verifikator = nama
+  dokumen.verifikatorId = cariPenggunaMaster(nama)?.email ?? null
   catatAktivitasContoh({
     aktor,
     peran: 'admin_balitbang',

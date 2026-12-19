@@ -5,7 +5,6 @@
 // WAJIB menegakkan aturan peran dan kepemilikan yang sama di server.
 
 import { DOKUMEN_CONTOH } from '../mocks/dokumen.js'
-import { OPD_CONTOH } from '../mocks/opd.js'
 import { catatAktivitasContoh } from '../mocks/aktivitas.js'
 import {
   RIWAYAT_TERSIMPAN,
@@ -22,17 +21,15 @@ import { ambilSektor, daftarSektorAktif } from '../constants/sektor.js'
 import { validasiEmail } from './masterDataService.js'
 import { buatHalaman, keHurufKecil, salin, tunda } from './pembantu.js'
 import { simpanDataContoh } from './penyimpananContoh.js'
+import {
+  cariOpdMaster,
+  cariPenggunaMaster,
+  getNamaOpd,
+  getNamaPengguna,
+} from './dataMaster.js'
 
 function cariOpdPengguna(pengguna) {
-  const kunci = keHurufKecil(pengguna?.opd)
-  if (!kunci) return null
-  return (
-    OPD_CONTOH.find(
-      (opd) =>
-        keHurufKecil(opd.kunci) === kunci ||
-        keHurufKecil(opd.nama) === kunci,
-    ) ?? null
-  )
+  return cariOpdMaster(pengguna?.opd)
 }
 
 function pastikanOperatorOpd(pengguna) {
@@ -49,11 +46,23 @@ function pastikanOperatorOpd(pengguna) {
 }
 
 function lengkapi(dokumen) {
+  const pengunggahId =
+    dokumen.pengunggahId ?? cariPenggunaMaster(dokumen.pengunggah)?.email ?? null
+  const verifikatorId =
+    dokumen.verifikatorId ?? cariPenggunaMaster(dokumen.verifikator)?.email ?? null
   return {
     ...dokumen,
-    opdNama:
-      OPD_CONTOH.find((opd) => opd.kunci === dokumen.opd)?.nama ??
-      'OPD tidak dikenal',
+    opdNama: getNamaOpd(dokumen.opd) ?? 'OPD tidak dikenal',
+    pengunggahId,
+    pengunggah:
+      getNamaPengguna(pengunggahId ?? dokumen.pengunggah) ??
+      dokumen.pengunggah ??
+      '',
+    verifikatorId,
+    verifikator:
+      getNamaPengguna(verifikatorId ?? dokumen.verifikator) ??
+      dokumen.verifikator ??
+      null,
     jenisNama: ambilJenisDokumen(dokumen.jenis)?.nama ?? '—',
     sektorNama: ambilSektor(dokumen.sektor)?.nama ?? '—',
   }

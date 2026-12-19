@@ -14,12 +14,19 @@ import {
 } from '../constants/aktivitas.js'
 import { buatHalaman, keHurufKecil, salin, tunda } from './pembantu.js'
 import './penyimpananContoh.js'
+import { cariPenggunaMaster, getNamaPengguna } from './dataMaster.js'
 
 function lengkapi(aktivitas) {
   const dokumen = DOKUMEN_CONTOH.find((item) => item.id === aktivitas.dokumenId)
   const jenisEntitas = tentukanJenisEntitas(aktivitas)
+  const aktorId =
+    aktivitas.aktorId ?? cariPenggunaMaster(aktivitas.aktor)?.email ?? null
   return {
     ...aktivitas,
+    aktorId,
+    // Nama pelaku di tabel memakai nama terkini dari data master; teks
+    // deskripsi aktivitas tetap historis.
+    aktor: getNamaPengguna(aktorId ?? aktivitas.aktor) ?? aktivitas.aktor,
     jenisEntitas,
     jenisEntitasLabel: JENIS_ENTITAS_AKTIVITAS[jenisEntitas] ?? jenisEntitas,
     dokumen: dokumen
@@ -117,10 +124,11 @@ export async function opsiFilterAktivitas() {
   await tunda()
   const penggunaMap = new Map()
   AKTIVITAS_CONTOH.forEach((aktivitas) => {
-    if (aktivitas.aktor && !penggunaMap.has(aktivitas.aktor)) {
-      penggunaMap.set(aktivitas.aktor, {
-        nilai: aktivitas.aktor,
-        label: `${aktivitas.aktor} — ${PERAN[aktivitas.peran]?.label ?? aktivitas.peran}`,
+    const aktor = lengkapi(aktivitas).aktor
+    if (aktor && !penggunaMap.has(aktor)) {
+      penggunaMap.set(aktor, {
+        nilai: aktor,
+        label: `${aktor} — ${PERAN[aktivitas.peran]?.label ?? aktivitas.peran}`,
       })
     }
   })

@@ -39,7 +39,7 @@ export default function MenungguVerifikasi() {
 
   const { data: opsi } = useMuatData(
     () => opsiMenungguVerifikasiOpd({ pengguna }),
-    [pengguna?.peran, pengguna?.opd],
+    [pengguna?.peran, pengguna?.opd, pengguna?.opdNama],
   )
 
   const { data: daftar, memuat, galat } = useMuatData(
@@ -52,7 +52,7 @@ export default function MenungguVerifikasi() {
         halaman,
         perHalaman: PER_HALAMAN,
       }),
-    [pengguna?.peran, pengguna?.opd, cariAktif, status, jenis, halaman],
+    [pengguna?.peran, pengguna?.opd, pengguna?.opdNama, cariAktif, status, jenis, halaman],
   )
 
   const adaFilter = Boolean(cariAktif || status || jenis)

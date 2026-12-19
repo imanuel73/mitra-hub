@@ -25,8 +25,10 @@ import {
 import { OPD_CONTOH } from '../mocks/opd.js'
 import { PENGGUNA_TAMBAHAN } from '../mocks/pengguna.js'
 import { PENGATURAN_AWAL, PENGATURAN_CONTOH } from '../constants/pengaturan.js'
+import { keHurufKecil } from './pembantu.js'
 
 export const KUNCI_PENYIMPANAN_CONTOH = 'mitra-hub-data-contoh'
+export const EVENT_DATA_BERUBAH = 'mitra-hub:data-berubah'
 const VERSI_DATA = 2
 
 function salin(nilai) {
@@ -59,6 +61,76 @@ function gantiIsiArray(tujuan, sumber) {
 function gantiIsiObjek(tujuan, sumber) {
   Object.keys(tujuan).forEach((kunci) => delete tujuan[kunci])
   Object.assign(tujuan, salin(sumber ?? {}))
+}
+
+// Migrasi salinan nama menjadi id (email pengguna) agar nama pada data lama
+// tetap mengikuti data master saat ditampilkan.
+function cariIdPengguna(namaAtauEmail) {
+  const kunci = keHurufKecil(namaAtauEmail)
+  if (!kunci) return null
+  const cocok = PENGGUNA_TAMBAHAN.find(
+    (pengguna) =>
+      keHurufKecil(pengguna.email) === kunci ||
+      keHurufKecil(pengguna.nama) === kunci,
+  )
+  return cocok?.email ?? null
+}
+
+function migrasiReferensiNama() {
+  let berubah = false
+
+  DOKUMEN_CONTOH.forEach((dokumen) => {
+    if (!dokumen.pengunggahId && dokumen.pengunggah) {
+      const id = cariIdPengguna(dokumen.pengunggah)
+      if (id) {
+        dokumen.pengunggahId = id
+        berubah = true
+      }
+    }
+    if (!dokumen.verifikatorId && dokumen.verifikator) {
+      const id = cariIdPengguna(dokumen.verifikator)
+      if (id) {
+        dokumen.verifikatorId = id
+        berubah = true
+      }
+    }
+  })
+
+  Object.values(RIWAYAT_TERSIMPAN).forEach((daftar) => {
+    ;(daftar ?? []).forEach((entri) => {
+      if (!entri.aktorId && entri.aktor) {
+        const id = cariIdPengguna(entri.aktor)
+        if (id) {
+          entri.aktorId = id
+          berubah = true
+        }
+      }
+    })
+  })
+
+  Object.values(CATATAN_PERBAIKAN_TERSIMPAN).forEach((daftar) => {
+    ;(daftar ?? []).forEach((catatan) => {
+      if (!catatan.olehId && catatan.oleh) {
+        const id = cariIdPengguna(catatan.oleh)
+        if (id) {
+          catatan.olehId = id
+          berubah = true
+        }
+      }
+    })
+  })
+
+  AKTIVITAS_CONTOH.forEach((aktivitas) => {
+    if (!aktivitas.aktorId && aktivitas.aktor) {
+      const id = cariIdPengguna(aktivitas.aktor)
+      if (id) {
+        aktivitas.aktorId = id
+        berubah = true
+      }
+    }
+  })
+
+  return berubah
 }
 
 function bacaTersimpan() {
@@ -103,7 +175,7 @@ function muatDariPenyimpanan() {
  * Panggil setelah setiap perubahan dokumen, checklist, riwayat, catatan,
  * aktivitas, atau data master.
  */
-export function simpanDataContoh() {
+export function simpanDataContoh({ beriTahu = true } = {}) {
   if (!penyimpananTersedia()) return
   try {
     const paket = {
@@ -125,7 +197,21 @@ export function simpanDataContoh() {
     window.localStorage.setItem(KUNCI_PENYIMPANAN_CONTOH, JSON.stringify(paket))
   } catch {
     // Abaikan bila penyimpanan penuh atau tidak tersedia.
+    return
   }
+  if (beriTahu) {
+    window.dispatchEvent(new CustomEvent(EVENT_DATA_BERUBAH))
+  }
+}
+
+/**
+ * Memuat ulang seluruh data contoh dari localStorage ke array di memori.
+ * Dipakai saat tab lain mengubah data master agar tampilan dan sesi ikut anyar.
+ */
+export function muatUlangDataContoh() {
+  const berhasil = muatDariPenyimpanan()
+  if (berhasil) migrasiReferensiNama()
+  return berhasil
 }
 
 /**
@@ -144,9 +230,15 @@ export function aturUlangDataContoh() {
   gantiIsiArray(OPD_CONTOH, DATA_AWAL.opd)
   gantiIsiArray(PENGGUNA_TAMBAHAN, DATA_AWAL.pengguna)
   gantiIsiObjek(PENGATURAN_CONTOH, DATA_AWAL.pengaturan)
+  migrasiReferensiNama()
   simpanDataContoh()
 }
 
 // Muat data tersimpan saat modul pertama kali dievaluasi. Bila belum ada,
-// data seed di src/mocks tetap dipakai.
-muatDariPenyimpanan()
+// data seed di src/mocks tetap dipakai. Setelah itu, lengkapi referensi id
+// pada data lama dan simpan kembali bila berasal dari localStorage.
+const BERHASIL_MUAT_AWAL = muatDariPenyimpanan()
+const BERUBAH_MIGRASI = migrasiReferensiNama()
+if (BERHASIL_MUAT_AWAL && BERUBAH_MIGRASI) {
+  simpanDataContoh({ beriTahu: false })
+}

@@ -50,7 +50,7 @@ export default function RiwayatVerifikasi() {
         halaman,
         perHalaman: PER_HALAMAN,
       }),
-    [pengguna?.peran, pengguna?.nama, cariAktif, hasil, dari, sampai, halaman],
+    [pengguna?.peran, pengguna?.nama, pengguna?.email, cariAktif, hasil, dari, sampai, halaman],
   )
 
   const adaFilter = Boolean(cariAktif || hasil || dari || sampai)

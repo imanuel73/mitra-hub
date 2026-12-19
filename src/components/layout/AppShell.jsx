@@ -7,12 +7,17 @@ import { useAuth } from '../../context/AuthContext'
 
 export default function AppShell() {
   const { pathname } = useLocation()
-  const { peran } = useAuth()
+  const { peran, refreshUser } = useAuth()
   const [menuTerbuka, setMenuTerbuka] = useState(false)
 
   useEffect(() => {
     setMenuTerbuka(false)
   }, [pathname])
+
+  // Segarkan data pengguna dari data master setiap berpindah halaman.
+  useEffect(() => {
+    refreshUser()
+  }, [pathname, refreshUser])
 
   return (
     <div className="flex min-h-screen bg-app">

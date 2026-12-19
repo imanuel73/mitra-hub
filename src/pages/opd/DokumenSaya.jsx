@@ -18,7 +18,7 @@ import { JENIS_DOKUMEN, ambilJenisDokumen } from '../../constants/jenisDokumen'
 import { ambilTingkatAkses } from '../../constants/tingkatAkses'
 import { STATUS_VERIFIKASI, ambilStatus } from '../../constants/statusDokumen'
 import { formatTanggal } from '../../utils/tanggal'
-import { cariOpdDariNama } from '../../services/opdService'
+import { detailOpd } from '../../services/opdService'
 import {
   daftarDokumen,
   daftarTahunDokumen,
@@ -66,7 +66,7 @@ export default function DokumenSaya() {
   }, [lokasi.pathname, lokasi.state, navigate])
 
   const { data, memuat, galat } = useMuatData(async () => {
-    const opd = await cariOpdDariNama(pengguna?.opd)
+    const opd = await detailOpd(pengguna?.opd)
     const kunciOpd = opd?.kunci ?? '__tidak_ada__'
     const [daftar, daftarTahun] = await Promise.all([
       daftarDokumen({
@@ -82,7 +82,7 @@ export default function DokumenSaya() {
       daftarTahunDokumen(),
     ])
     return { daftar, daftarTahun }
-  }, [pengguna?.opd, cariAktif, status, sektor, jenis, tahunFilter, halaman, versi])
+  }, [pengguna?.opd, pengguna?.opdNama, cariAktif, status, sektor, jenis, tahunFilter, halaman, versi])
 
   const daftar = data?.daftar
   const adaFilter = Boolean(cariAktif || status || sektor || jenis || tahunFilter)

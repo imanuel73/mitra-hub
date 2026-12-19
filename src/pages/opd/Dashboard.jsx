@@ -14,7 +14,7 @@ import StatusBadge from '../../components/ui/StatusBadge'
 import useMuatData from '../../hooks/useMuatData'
 import { MENU_PER_PERAN } from '../../constants/menu'
 import { useAuth } from '../../context/AuthContext'
-import { cariOpdDariNama, detailOpd } from '../../services/opdService'
+import { detailOpd } from '../../services/opdService'
 import { statistikDokumen } from '../../services/dokumenService'
 
 const langkah = MENU_PER_PERAN.opd
@@ -25,14 +25,13 @@ export default function DashboardOpd() {
   const { pengguna } = useAuth()
 
   const { data, memuat } = useMuatData(async () => {
-    const opd = await cariOpdDariNama(pengguna?.opd)
-    const kunciOpd = opd?.kunci ?? '__tidak_ada__'
+    const kunciOpd = pengguna?.opd ?? '__tidak_ada__'
     const [statistik, profil] = await Promise.all([
       statistikDokumen({ opd: kunciOpd }),
       detailOpd(kunciOpd),
     ])
     return { statistik, profil }
-  }, [pengguna?.opd])
+  }, [pengguna?.opd, pengguna?.opdNama])
 
   const statistik = data?.statistik
   const profil = data?.profil

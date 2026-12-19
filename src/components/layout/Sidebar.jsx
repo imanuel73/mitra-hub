@@ -53,7 +53,7 @@ export default function Sidebar({ peran, onNavigasi }) {
         </div>
         <p className="mt-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-on-dark-muted/70">
           {peran.label}
-          {pengguna?.opd ? ` — ${pengguna.opd}` : ''}
+          {pengguna?.opdNama ? ` — ${pengguna.opdNama}` : ''}
         </p>
         <button
           type="button"

@@ -16,6 +16,7 @@ import { TINGKAT_AKSES } from '../constants/tingkatAkses.js'
 import { daftarJenisAktif, ambilJenisDokumen } from '../constants/jenisDokumen.js'
 import { daftarSektorAktif, ambilSektor } from '../constants/sektor.js'
 import { buatHalaman, keHurufKecil, tunda } from './pembantu.js'
+import { cariPenggunaMaster, getNamaOpd, getNamaPengguna } from './dataMaster.js'
 
 function pastikanAdminInternal(pengguna) {
   if (!pengguna || !PERAN_MASTER.includes(pengguna.peran)) {
@@ -26,10 +27,23 @@ function pastikanAdminInternal(pengguna) {
 }
 
 function lengkapi(dokumen) {
-  const opdData = OPD_CONTOH.find((opd) => opd.kunci === dokumen.opd) ?? null
+  const pengunggahId =
+    dokumen.pengunggahId ?? cariPenggunaMaster(dokumen.pengunggah)?.email ?? null
+  const verifikatorId =
+    dokumen.verifikatorId ?? cariPenggunaMaster(dokumen.verifikator)?.email ?? null
   return {
     ...dokumen,
-    opdNama: opdData?.nama ?? 'OPD tidak dikenal',
+    opdNama: getNamaOpd(dokumen.opd) ?? 'OPD tidak dikenal',
+    pengunggahId,
+    pengunggah:
+      getNamaPengguna(pengunggahId ?? dokumen.pengunggah) ??
+      dokumen.pengunggah ??
+      '',
+    verifikatorId,
+    verifikator:
+      getNamaPengguna(verifikatorId ?? dokumen.verifikator) ??
+      dokumen.verifikator ??
+      null,
     sektorNama: ambilSektor(dokumen.sektor)?.nama ?? '—',
     jenisNama: ambilJenisDokumen(dokumen.jenis)?.nama ?? '—',
   }

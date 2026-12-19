@@ -149,13 +149,13 @@ function FormProfilOpd({ awal, onSimpan }) {
 }
 
 export default function ProfilOpd() {
-  const { pengguna } = useAuth()
+  const { pengguna, refreshUser } = useAuth()
   const [versi, setVersi] = useState(0)
   const [notifikasi, setNotifikasi] = useState(null)
 
   const { data: profil, memuat, galat } = useMuatData(
     () => ambilProfilOpd({ pengguna }),
-    [pengguna?.peran, pengguna?.opd, versi],
+    [pengguna?.peran, pengguna?.opd, pengguna?.opdNama, versi],
   )
 
   const simpan = async (nilai) => {
@@ -165,6 +165,7 @@ export default function ProfilOpd() {
       email: nilai.email,
       deskripsi: nilai.deskripsi,
     })
+    refreshUser()
     setNotifikasi({
       jenis: 'sukses',
       teks: 'Kontak dan deskripsi OPD berhasil diperbarui.',

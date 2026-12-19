@@ -3,6 +3,7 @@
 // Perubahan selama sesi peramban disimpan di objek tersimpan di bawah.
 
 import { CHECKLIST_CONTOH } from './checklist.js'
+import { cariPenggunaMaster } from '../services/dataMaster.js'
 
 // Riwayat status yang sudah tercatat selama sesi peramban.
 // Kunci: id dokumen, nilai: daftar riwayat terbaru lebih dulu.
@@ -67,12 +68,18 @@ export function riwayatStatusContoh(dokumen) {
   const waktu = sebarWaktu(dokumen.tanggalUnggah, langkah.length)
   const pengunggah = dokumen.pengunggah || 'Operator OPD'
   const verifikator = dokumen.verifikator || 'Budi Santoso'
+  const pengunggahId =
+    dokumen.pengunggahId ?? cariPenggunaMaster(pengunggah)?.email ?? null
+  const verifikatorId =
+    dokumen.verifikatorId ?? cariPenggunaMaster(verifikator)?.email ?? null
+  const adminId = cariPenggunaMaster('Dewi Anggraini')?.email ?? null
 
   const daftar = [
     {
       id: `${dokumen.id}-unggah`,
       waktu: dokumen.tanggalUnggah,
       aktor: pengunggah,
+      aktorId: pengunggahId,
       peran: 'opd',
       aksi: 'unggah',
       statusLama: TRANSISI_STATUS.unggah.lama,
@@ -84,46 +91,55 @@ export function riwayatStatusContoh(dokumen) {
   const keteranganAksi = {
     kirim: {
       aktor: pengunggah,
+      aktorId: pengunggahId,
       peran: 'opd',
       teks: 'Mengirim dokumen untuk diverifikasi.',
     },
     mulai_periksa: {
       aktor: verifikator,
+      aktorId: verifikatorId,
       peran: 'verifikator',
       teks: 'Memulai pemeriksaan dokumen.',
     },
     minta_perbaikan: {
       aktor: verifikator,
+      aktorId: verifikatorId,
       peran: 'verifikator',
       teks: 'Mengembalikan dokumen dengan catatan perbaikan.',
     },
     ajukan_kembali: {
       aktor: pengunggah,
+      aktorId: pengunggahId,
       peran: 'opd',
       teks: 'Mengirim ulang dokumen setelah perbaikan.',
     },
     setujui: {
       aktor: verifikator,
+      aktorId: verifikatorId,
       peran: 'verifikator',
       teks: 'Merekomendasikan dokumen untuk persetujuan publikasi.',
     },
     verifikasi: {
       aktor: 'Dewi Anggraini',
+      aktorId: adminId,
       peran: 'admin_balitbang',
       teks: 'Menyetujui dokumen sebagai terverifikasi.',
     },
     publikasi: {
       aktor: 'Dewi Anggraini',
+      aktorId: adminId,
       peran: 'admin_balitbang',
       teks: 'Menayangkan dokumen di repository sesuai hak akses.',
     },
     tolak: {
       aktor: verifikator,
+      aktorId: verifikatorId,
       peran: 'verifikator',
       teks: 'Menolak pengajuan dengan alasan tercatat.',
     },
     arsipkan: {
       aktor: 'Dewi Anggraini',
+      aktorId: adminId,
       peran: 'admin_balitbang',
       teks: 'Mengarsipkan dokumen tanpa menghapus riwayat.',
     },
@@ -136,6 +152,7 @@ export function riwayatStatusContoh(dokumen) {
       id: `${dokumen.id}-${aksi}`,
       waktu: waktu[indeks],
       aktor: isi.aktor,
+      aktorId: isi.aktorId,
       peran: isi.peran,
       aksi,
       statusLama: TRANSISI_STATUS[aksi]?.lama ?? null,
@@ -205,6 +222,10 @@ export function catatanPerbaikanContoh(dokumen) {
       id: `${dokumen.id}-revisi-awal`,
       dokumenId: dokumen.id,
       oleh: dokumen.verifikator || 'Verifikator Balitbang',
+      olehId:
+        dokumen.verifikatorId ??
+        cariPenggunaMaster(dokumen.verifikator)?.email ??
+        null,
       peran: 'verifikator',
       waktu,
       isi: dokumen.catatanVerifikasi,

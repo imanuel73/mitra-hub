@@ -184,10 +184,14 @@ export default function DetailDokumen() {
     if (peran === 'admin_balitbang') {
       setPilihanVerifikator(data.dokumen.verifikator ?? '')
     }
+    const emailPengguna = String(pengguna?.email ?? '').toLowerCase()
+    const ditugaskanKeSaya = data.dokumen.verifikatorId
+      ? String(data.dokumen.verifikatorId).toLowerCase() === emailPengguna
+      : data.dokumen.verifikator === pengguna?.nama
     if (
       peran === 'verifikator' &&
       data.dokumen.statusVerifikasi === 'dalam_pemeriksaan' &&
-      data.dokumen.verifikator === pengguna?.nama &&
+      ditugaskanKeSaya &&
       data.checklist
     ) {
       setButirEdit(
@@ -200,7 +204,7 @@ export default function DetailDokumen() {
     } else {
       setButirEdit(null)
     }
-  }, [data, peran, pengguna?.nama])
+  }, [data, peran, pengguna?.nama, pengguna?.email])
 
   const dokumen = data?.dokumen
   const riwayat = data?.riwayat ?? []
@@ -507,7 +511,11 @@ export default function DetailDokumen() {
     dokumen.berkas?.nama ?? `Dokumen ${dokumen.kode} (berkas contoh)`
 
   const assigned =
-    peran === 'verifikator' && dokumen.verifikator === pengguna?.nama
+    peran === 'verifikator' &&
+    (dokumen.verifikatorId
+      ? String(dokumen.verifikatorId).toLowerCase() ===
+        String(pengguna?.email ?? '').toLowerCase()
+      : dokumen.verifikator === pengguna?.nama)
   const bolehMulai =
     assigned &&
     STATUS_BOLEH_MULAI.includes(dokumen.statusVerifikasi) &&

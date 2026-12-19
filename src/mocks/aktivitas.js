@@ -2,6 +2,7 @@
 // Aktivitas hanya ditambah (append-only); tidak ada fungsi ubah atau hapus.
 
 import { tentukanJenisEntitas } from '../constants/aktivitas.js'
+import { cariPenggunaMaster } from '../services/dataMaster.js'
 
 function jamLalu(jumlahJam) {
   const waktu = new Date()
@@ -11,6 +12,7 @@ function jamLalu(jumlahJam) {
 
 export function catatAktivitasContoh({
   aktor,
+  aktorId,
   peran,
   aksi,
   dokumenId,
@@ -22,6 +24,7 @@ export function catatAktivitasContoh({
     id: `akt-baru-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
     waktu: new Date().toISOString(),
     aktor,
+    aktorId: aktorId ?? cariPenggunaMaster(aktor)?.email ?? null,
     peran,
     aksi,
     dokumenId,

@@ -8,6 +8,7 @@ import { STATUS_DOKUMEN, STATUS_VERIFIKASI } from '../constants/statusDokumen.js
 import { salin, tunda } from './pembantu.js'
 import { simpanDataContoh } from './penyimpananContoh.js'
 import { catatPerubahanStatus } from './verifikasiService.js'
+import { cariPenggunaMaster } from './dataMaster.js'
 import {
   CATATAN_PERBAIKAN_TERSIMPAN,
   RIWAYAT_TERSIMPAN,
@@ -31,7 +32,13 @@ function pastikanBerwenang(dokumen, { aktor, peran, opd } = {}) {
     throw new Error('Nama pengguna tidak diketahui. Silakan masuk kembali.')
   }
 
-  if (peran === 'opd' && (opd === dokumen.opd || aktor === dokumen.pengunggah)) {
+  if (
+    peran === 'opd' &&
+    (opd === dokumen.opd ||
+      aktor === dokumen.pengunggah ||
+      (dokumen.pengunggahId &&
+        cariPenggunaMaster(aktor)?.email === dokumen.pengunggahId))
+  ) {
     throw new Error(
       'Operator OPD tidak dapat menyetujui atau menolak dokumen milik OPD sendiri.',
     )
@@ -156,6 +163,7 @@ export async function kembalikanDariPersetujuan(
     id: `${id}-revisi-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
     dokumenId: id,
     oleh: aktor,
+    olehId: cariPenggunaMaster(aktor)?.email ?? null,
     peran: 'admin_balitbang',
     waktu,
     isi,

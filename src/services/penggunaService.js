@@ -11,16 +11,16 @@ import { PERAN, PERAN_MASTER } from '../constants/peran.js'
 import { keHurufKecil, salin, tunda } from './pembantu.js'
 import { simpanDataContoh } from './penyimpananContoh.js'
 import { validasiEmail } from './masterDataService.js'
+import { getNamaOpd } from './dataMaster.js'
 
 // Peran yang hanya boleh dibuat atau diubah oleh super_admin.
 export const PERAN_DILINDUNGI = ['super_admin', 'admin_balitbang']
 
 function lengkapi(pengguna) {
-  const opd = OPD_CONTOH.find((item) => item.kunci === pengguna.opd)
   return {
     ...pengguna,
     aktif: pengguna.aktif !== false,
-    opdNama: opd?.nama ?? null,
+    opdNama: getNamaOpd(pengguna.opd),
   }
 }
 

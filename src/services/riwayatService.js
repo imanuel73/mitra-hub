@@ -24,6 +24,12 @@ import { PERAN, PERAN_MASTER } from '../constants/peran.js'
 import { STATUS_VERIFIKASI, ambilStatus } from '../constants/statusDokumen.js'
 import { buatHalaman, keHurufKecil, salin, tunda } from './pembantu.js'
 import './penyimpananContoh.js'
+import {
+  cariOpdMaster,
+  cariPenggunaMaster,
+  getNamaOpd,
+  getNamaPengguna,
+} from './dataMaster.js'
 
 // Status lama dan status baru bawaan per aksi, dipakai bila entri lama
 // belum menyimpan statusLama/statusBaru.
@@ -71,10 +77,8 @@ export const OPSI_HASIL_VERIFIKASI = Object.entries(HASIL_VERIFIKASI).map(
 
 const URUTAN_STATUS = [...STATUS_VERIFIKASI, 'dipublikasikan']
 
-const PETA_OPD = new Map(OPD_CONTOH.map((opd) => [opd.kunci, opd.nama]))
-
 function namaOpd(kunci) {
-  return PETA_OPD.get(kunci) ?? 'OPD tidak dikenal'
+  return getNamaOpd(kunci) ?? 'OPD tidak dikenal'
 }
 
 function labelStatus(kunci) {
@@ -91,9 +95,7 @@ function pastikanPeran(pengguna, daftarPeran) {
 }
 
 function kunciOpdPengguna(pengguna) {
-  const nama = keHurufKecil(pengguna?.opd)
-  const opd = OPD_CONTOH.find((item) => keHurufKecil(item.nama) === nama)
-  return opd?.kunci ?? null
+  return cariOpdMaster(pengguna?.opd)?.kunci ?? null
 }
 
 function entriDokumen(dokumen) {
@@ -127,10 +129,13 @@ function entriDokumen(dokumen) {
     const verifikasiBaru = aksi === 'publikasi' ? statusBerjalan : statusBaru
     if (verifikasiBaru) statusBerjalan = verifikasiBaru
 
+    const aktorId = item.aktorId ?? cariPenggunaMaster(item.aktor)?.email ?? null
+
     return {
       id: item.id,
       waktu: item.waktu,
-      aktor: item.aktor || 'Sistem',
+      aktorId,
+      aktor: getNamaPengguna(aktorId ?? item.aktor) ?? item.aktor ?? 'Sistem',
       peran: item.peran || '',
       peranLabel: PERAN[item.peran]?.label ?? item.peran ?? 'Sistem',
       aksi,
@@ -274,14 +279,16 @@ export async function daftarRiwayatVerifikasi({
 } = {}) {
   await tunda()
   pastikanPeran(pengguna, ['verifikator'])
-  const nama = pengguna?.nama ?? ''
+  const idPengguna = keHurufKecil(pengguna?.email ?? pengguna?.id)
   const kueri = keHurufKecil(cari)
 
   const daftar = DOKUMEN_CONTOH.flatMap(entriDokumen)
     .filter(
       (entri) =>
         entri.peran === 'verifikator' &&
-        entri.aktor === nama &&
+        (idPengguna && entri.aktorId
+          ? keHurufKecil(entri.aktorId) === idPengguna
+          : entri.aktor === pengguna?.nama) &&
         Boolean(hasilVerifikasiDariAksi(entri.aksi)),
     )
     .map((entri) => ({

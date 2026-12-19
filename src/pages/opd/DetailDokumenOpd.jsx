@@ -22,7 +22,7 @@ import { SEKTOR, ambilSektor } from '../../constants/sektor'
 import { TINGKAT_AKSES, ambilTingkatAkses } from '../../constants/tingkatAkses'
 import { ambilStatus } from '../../constants/statusDokumen'
 import { PENGATURAN_AWAL, terimaBerkas } from '../../constants/pengaturan'
-import { cariOpdDariNama } from '../../services/opdService'
+import { detailOpd } from '../../services/opdService'
 import { ambilPengaturan, periksaBerkasPengaturan } from '../../services/pengaturanService'
 import {
   detailDokumen,
@@ -98,7 +98,7 @@ export default function DetailDokumenOpd() {
   const pengaturanAktif = pengaturanSistem ?? PENGATURAN_AWAL
 
   const { data, memuat, galat: galatMuat } = useMuatData(async () => {
-    const opd = await cariOpdDariNama(pengguna?.opd)
+    const opd = await detailOpd(pengguna?.opd)
     const dokumen = await detailDokumen(id)
     if (!dokumen) return { dokumen: null, opd, catatan: [], riwayat: [] }
     const [catatan, riwayat] = await Promise.all([
@@ -106,7 +106,7 @@ export default function DetailDokumenOpd() {
       riwayatStatusDokumen(id),
     ])
     return { dokumen, opd, catatan, riwayat }
-  }, [id, pengguna?.opd, versi])
+  }, [id, pengguna?.opd, pengguna?.opdNama, versi])
 
   useEffect(() => {
     if (!data?.dokumen) return

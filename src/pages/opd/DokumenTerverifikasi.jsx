@@ -46,7 +46,7 @@ export default function DokumenTerverifikasi() {
 
   const { data: opsi } = useMuatData(
     () => opsiTerverifikasiOpd({ pengguna }),
-    [pengguna?.peran, pengguna?.opd],
+    [pengguna?.peran, pengguna?.opd, pengguna?.opdNama],
   )
 
   const { data: daftar, memuat, galat } = useMuatData(
@@ -64,6 +64,7 @@ export default function DokumenTerverifikasi() {
     [
       pengguna?.peran,
       pengguna?.opd,
+      pengguna?.opdNama,
       cariAktif,
       tahun,
       sektor,

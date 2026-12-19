@@ -39,7 +39,7 @@ export default function RiwayatPengajuan() {
 
   const { data: opsi } = useMuatData(
     () => opsiRiwayatPengajuan({ pengguna }),
-    [pengguna?.peran, pengguna?.opd],
+    [pengguna?.peran, pengguna?.opd, pengguna?.opdNama, pengguna?.nama],
   )
 
   const { data: daftar, memuat, galat } = useMuatData(
@@ -52,7 +52,7 @@ export default function RiwayatPengajuan() {
         halaman,
         perHalaman: PER_HALAMAN,
       }),
-    [pengguna?.peran, pengguna?.opd, cariAktif, status, tahun, halaman],
+    [pengguna?.peran, pengguna?.opd, pengguna?.opdNama, pengguna?.nama, cariAktif, status, tahun, halaman],
   )
 
   const adaFilter = Boolean(cariAktif || status || tahun)

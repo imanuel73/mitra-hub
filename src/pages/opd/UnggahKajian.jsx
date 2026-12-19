@@ -12,7 +12,7 @@ import { daftarSektorAktif, subkategoriSektor } from '../../constants/sektor'
 import { daftarJenisAktif } from '../../constants/jenisDokumen'
 import { TINGKAT_AKSES } from '../../constants/tingkatAkses'
 import { PENGATURAN_AWAL, terimaBerkas } from '../../constants/pengaturan'
-import { cariOpdDariNama, detailOpd } from '../../services/opdService'
+import { detailOpd } from '../../services/opdService'
 import { buatDokumen } from '../../services/dokumenService'
 import { ambilPengaturan, periksaBerkasPengaturan } from '../../services/pengaturanService'
 
@@ -110,9 +110,8 @@ export default function UnggahKajian() {
   const subbidangTersedia = subkategoriSektor(nilai.sektor, { hanyaAktif: true })
 
   const { data: profil, memuat } = useMuatData(async () => {
-    const opd = await cariOpdDariNama(pengguna?.opd)
-    return opd ? detailOpd(opd.kunci) : null
-  }, [pengguna?.opd])
+    return pengguna?.opd ? detailOpd(pengguna.opd) : null
+  }, [pengguna?.opd, pengguna?.opdNama])
 
   useEffect(() => {
     if (!profil) return

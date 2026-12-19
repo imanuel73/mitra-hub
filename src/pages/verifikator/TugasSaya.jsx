@@ -40,16 +40,17 @@ export default function TugasSaya() {
     return () => clearTimeout(jeda)
   }, [cari])
 
+  const idVerifikator = pengguna?.email ?? pengguna?.nama ?? '__tidak_ada__'
+
   const { data, memuat, galat } = useMuatData(async () => {
-    const nama = pengguna?.nama ?? '__tidak_ada__'
     return daftarDokumen({
-      verifikator: nama,
+      verifikator: idVerifikator,
       cari: cariAktif,
       status,
       halaman,
       perHalaman: PER_HALAMAN,
     })
-  }, [pengguna?.nama, cariAktif, status, halaman])
+  }, [idVerifikator, cariAktif, status, halaman])
 
   const daftar = data
   const adaFilter = Boolean(cariAktif || status)

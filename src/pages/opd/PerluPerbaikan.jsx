@@ -12,7 +12,7 @@ import useMuatData from '../../hooks/useMuatData'
 import { useAuth } from '../../context/AuthContext'
 import { ambilSektor } from '../../constants/sektor'
 import { ambilJenisDokumen } from '../../constants/jenisDokumen'
-import { cariOpdDariNama } from '../../services/opdService'
+import { detailOpd } from '../../services/opdService'
 import { daftarDokumen } from '../../services/dokumenService'
 
 const PER_HALAMAN = 8
@@ -34,7 +34,7 @@ export default function PerluPerbaikan() {
   }, [cari])
 
   const { data, memuat, galat } = useMuatData(async () => {
-    const opd = await cariOpdDariNama(pengguna?.opd)
+    const opd = await detailOpd(pengguna?.opd)
     const kunciOpd = opd?.kunci ?? '__tidak_ada__'
     return daftarDokumen({
       opd: kunciOpd,
@@ -43,7 +43,7 @@ export default function PerluPerbaikan() {
       halaman,
       perHalaman: PER_HALAMAN,
     })
-  }, [pengguna?.opd, cariAktif, halaman])
+  }, [pengguna?.opd, pengguna?.opdNama, cariAktif, halaman])
 
   const daftar = data
 
