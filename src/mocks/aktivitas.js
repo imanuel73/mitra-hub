@@ -19,6 +19,7 @@ export function catatAktivitasContoh({
   keterangan,
   jenisEntitas,
   entitasId,
+  perubahan,
 }) {
   AKTIVITAS_CONTOH.unshift({
     id: `akt-baru-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
@@ -32,6 +33,7 @@ export function catatAktivitasContoh({
       jenisEntitas ?? tentukanJenisEntitas({ dokumenId, keterangan }),
     entitasId: entitasId ?? dokumenId ?? null,
     keterangan,
+    ...(perubahan ? { perubahan } : {}),
   })
   return AKTIVITAS_CONTOH[0]
 }

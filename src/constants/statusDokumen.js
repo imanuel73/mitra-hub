@@ -83,6 +83,13 @@ export const STATUS_VERIFIKASI = [
   'diarsipkan',
 ]
 
+// Status dokumen yang masuk antrean kerja Verifikasi Dokumen Admin.
+export const STATUS_ANTREAN_PEMERIKSAAN = [
+  'menunggu_verifikasi',
+  'dalam_pemeriksaan',
+  'diajukan_kembali',
+]
+
 // Status dokumen yang sedang berada dalam antrean pemeriksaan.
 export const STATUS_ANTREAN_VERIFIKASI = [
   'menunggu_verifikasi',

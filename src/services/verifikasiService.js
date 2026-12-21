@@ -3,6 +3,8 @@
 
 import { DOKUMEN_CONTOH } from '../mocks/dokumen.js'
 import { CHECKLIST_CONTOH } from '../mocks/checklist.js'
+import { OPD_CONTOH } from '../mocks/opd.js'
+import { PENGGUNA_TAMBAHAN } from '../mocks/pengguna.js'
 import { catatAktivitasContoh } from '../mocks/aktivitas.js'
 import {
   CATATAN_PERBAIKAN_TERSIMPAN,
@@ -13,9 +15,22 @@ import {
   hasilChecklistContoh,
   riwayatStatusContoh,
 } from '../mocks/verifikasiDokumen.js'
-import { salin, tunda } from './pembantu.js'
+import { buatHalaman, keHurufKecil, salin, tunda } from './pembantu.js'
 import { simpanDataContoh } from './penyimpananContoh.js'
-import { cariPenggunaMaster, getNamaPengguna } from './dataMaster.js'
+import {
+  cariPenggunaMaster,
+  getNamaOpd,
+  getNamaPengguna,
+} from './dataMaster.js'
+import {
+  STATUS_ANTREAN_PEMERIKSAAN,
+  ambilStatus,
+} from '../constants/statusDokumen.js'
+import { ambilJenisDokumen } from '../constants/jenisDokumen.js'
+import { ambilSektor, daftarSektorAktif } from '../constants/sektor.js'
+import { AMBANG_VERIFIKASI_HARI } from '../constants/ambangWaktu.js'
+import { pastikanAdminAlur } from './penjagaAdmin.js'
+import { PERAN_MASTER } from '../constants/peran.js'
 
 // Status yang boleh masuk ke tahap pemeriksaan.
 export const STATUS_BOLEH_MULAI = ['menunggu_verifikasi', 'diajukan_kembali']
@@ -331,27 +346,202 @@ export async function ajukanKembali(id, { aktor, opd } = {}) {
 
 /**
  * Admin Balitbang menugaskan verifikator untuk satu dokumen.
+ * Penugasan dicatat di riwayat dokumen dan activity_logs.
  */
 export async function tugaskanVerifikator(
   id,
   namaVerifikator,
-  { aktor = 'Admin Balitbang' } = {},
+  { aktor = 'Admin Balitbang', peran } = {},
 ) {
   await tunda()
+  const peranAktor = peran ?? cariPenggunaMaster(aktor)?.peran ?? null
+  if (peranAktor && !PERAN_MASTER.includes(peranAktor)) {
+    throw new Error(
+      'Hanya Admin Balitbang atau Super Admin yang dapat menugaskan verifikator.',
+    )
+  }
   const dokumen = cariDokumen(id)
   const nama = String(namaVerifikator ?? '').trim()
   if (!nama) throw new Error('Verifikator wajib dipilih.')
 
-  dokumen.verifikator = nama
-  dokumen.verifikatorId = cariPenggunaMaster(nama)?.email ?? null
+  const master = cariPenggunaMaster(nama)
+  const namaTampil = master?.nama ?? nama
+  const aktorId = cariPenggunaMaster(aktor)?.email ?? null
+  dokumen.verifikator = namaTampil
+  dokumen.verifikatorId = master?.email ?? null
+
+  const riwayat = pastikanRiwayat(dokumen)
+  const keterangan = `Menugaskan ${namaTampil} sebagai verifikator.`
+  riwayat.unshift({
+    id: `${dokumen.id}-tugaskan-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    waktu: new Date().toISOString(),
+    aktor,
+    aktorId,
+    peran: peranAktor ?? 'admin_balitbang',
+    aksi: 'tugaskan',
+    keterangan,
+    statusLama: dokumen.statusVerifikasi,
+    statusBaru: dokumen.statusVerifikasi,
+  })
+
   catatAktivitasContoh({
     aktor,
-    peran: 'admin_balitbang',
+    aktorId,
+    peran: peranAktor ?? 'admin_balitbang',
     aksi: 'tugaskan',
     dokumenId: dokumen.id,
-    keterangan: `Menugaskan ${nama} sebagai verifikator.`,
+    keterangan,
   })
   simpanDataContoh()
 
-  return salin(dokumen)
+  return { ...salin(dokumen), verifikator: namaTampil, verifikatorId: master?.email ?? null }
+}
+
+// ---------------------------------------------------------------------------
+// Antrean kerja Verifikasi Dokumen (Admin Balitbang dan Super Admin)
+// ---------------------------------------------------------------------------
+
+function hitungLamaMenungguHari(dokumen) {
+  const mulai = new Date(dokumen.tanggalDiajukan ?? dokumen.tanggalUnggah).getTime()
+  if (Number.isNaN(mulai)) return 0
+  return Math.max(0, Math.floor((Date.now() - mulai) / 86400000))
+}
+
+function lengkapiAntrean(dokumen) {
+  const verifikatorId =
+    dokumen.verifikatorId ?? cariPenggunaMaster(dokumen.verifikator)?.email ?? null
+  const verifikator =
+    getNamaPengguna(verifikatorId ?? dokumen.verifikator) ??
+    dokumen.verifikator ??
+    null
+  const lamaMenungguHari = hitungLamaMenungguHari(dokumen)
+  return {
+    ...dokumen,
+    opdNama: getNamaOpd(dokumen.opd) ?? 'OPD tidak dikenal',
+    sektorNama: ambilSektor(dokumen.sektor)?.nama ?? '—',
+    jenisNama: ambilJenisDokumen(dokumen.jenis)?.nama ?? '—',
+    tanggalPengajuan: dokumen.tanggalDiajukan ?? dokumen.tanggalUnggah,
+    verifikatorId,
+    verifikator,
+    belumDitugaskan: !verifikator,
+    lamaMenungguHari,
+    melewatiAmbang: lamaMenungguHari > AMBANG_VERIFIKASI_HARI,
+  }
+}
+
+function cocokCariAntrean(dokumen, kueri) {
+  if (!kueri) return true
+  const teks = [
+    dokumen.judul,
+    dokumen.kode,
+    dokumen.opdNama,
+    dokumen.sektorNama,
+    dokumen.jenisNama,
+    dokumen.verifikator,
+    ...(dokumen.kataKunci ?? []),
+  ]
+    .join(' ')
+    .toLowerCase()
+  return teks.includes(kueri)
+}
+
+/**
+ * Daftar antrean Verifikasi Dokumen: Menunggu Verifikasi, Dalam Pemeriksaan,
+ * dan Diajukan Kembali. Hanya Admin Balitbang dan Super Admin.
+ */
+export async function daftarAntreanVerifikasi({
+  pengguna,
+  cari = '',
+  opd = '',
+  tahun = '',
+  sektor = '',
+  verifikator = '',
+  status = '',
+  halaman = 1,
+  perHalaman = 8,
+} = {}) {
+  await tunda()
+  pastikanAdminAlur(pengguna, 'Verifikasi Dokumen')
+  const kueri = keHurufKecil(cari)
+  const masterVerifikator = verifikator ? cariPenggunaMaster(verifikator) : null
+  const statusDipilih = status
+    ? STATUS_ANTREAN_PEMERIKSAAN.includes(status)
+      ? [status]
+      : []
+    : STATUS_ANTREAN_PEMERIKSAAN
+
+  const hasil = DOKUMEN_CONTOH.filter(
+    (dokumen) => statusDipilih.includes(dokumen.statusVerifikasi),
+  )
+    .map(lengkapiAntrean)
+    .filter(
+      (dokumen) =>
+        cocokCariAntrean(dokumen, kueri) &&
+        (!opd || dokumen.opd === opd) &&
+        (!tahun || String(dokumen.tahun) === String(tahun)) &&
+        (!sektor || dokumen.sektor === sektor) &&
+        (!verifikator ||
+          dokumen.verifikatorId === masterVerifikator?.email ||
+          dokumen.verifikatorId === verifikator ||
+          dokumen.verifikator === verifikator ||
+          (masterVerifikator && dokumen.verifikator === masterVerifikator.nama)),
+    )
+    .sort((a, b) => b.lamaMenungguHari - a.lamaMenungguHari)
+
+  return buatHalaman(hasil, { halaman, perHalaman })
+}
+
+/**
+ * Ringkasan kartu antrean Verifikasi Dokumen (seluruh antrean, tanpa filter).
+ */
+export async function ringkasanAntreanVerifikasi({ pengguna } = {}) {
+  await tunda()
+  pastikanAdminAlur(pengguna, 'Verifikasi Dokumen')
+  const antrean = DOKUMEN_CONTOH.filter((dokumen) =>
+    STATUS_ANTREAN_PEMERIKSAAN.includes(dokumen.statusVerifikasi),
+  ).map(lengkapiAntrean)
+  return {
+    total: antrean.length,
+    belumDitugaskan: antrean.filter((dokumen) => dokumen.belumDitugaskan).length,
+    dalamPemeriksaan: antrean.filter(
+      (dokumen) => dokumen.statusVerifikasi === 'dalam_pemeriksaan',
+    ).length,
+    diajukanKembali: antrean.filter(
+      (dokumen) => dokumen.statusVerifikasi === 'diajukan_kembali',
+    ).length,
+    melewatiAmbang: antrean.filter((dokumen) => dokumen.melewatiAmbang).length,
+  }
+}
+
+/**
+ * Pilihan filter antrean Verifikasi Dokumen dari data yang tersedia.
+ */
+export async function opsiAntreanVerifikasi({ pengguna } = {}) {
+  await tunda()
+  pastikanAdminAlur(pengguna, 'Verifikasi Dokumen')
+  const antrean = DOKUMEN_CONTOH.filter((dokumen) =>
+    STATUS_ANTREAN_PEMERIKSAAN.includes(dokumen.statusVerifikasi),
+  )
+  const verifikator = PENGGUNA_TAMBAHAN.filter(
+    (item) => item.peran === 'verifikator' && item.aktif !== false,
+  )
+    .map((item) => ({ nilai: item.email, label: item.nama }))
+    .sort((a, b) => a.label.localeCompare(b.label, 'id'))
+
+  return {
+    opd: OPD_CONTOH.filter((item) => item.aktif !== false)
+      .map((item) => ({ nilai: item.kunci, label: item.nama }))
+      .sort((a, b) => a.label.localeCompare(b.label, 'id')),
+    tahun: [...new Set(antrean.map((dokumen) => dokumen.tahun))]
+      .sort((a, b) => b - a)
+      .map((nilai) => ({ nilai: String(nilai), label: String(nilai) })),
+    sektor: daftarSektorAktif()
+      .map((item) => ({ nilai: item.kunci, label: item.nama }))
+      .sort((a, b) => a.label.localeCompare(b.label, 'id')),
+    verifikator,
+    status: STATUS_ANTREAN_PEMERIKSAAN.map((kunci) => ({
+      nilai: kunci,
+      label: ambilStatus(kunci)?.label ?? kunci,
+    })),
+  }
 }

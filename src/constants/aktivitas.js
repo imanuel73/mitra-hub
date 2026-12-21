@@ -14,6 +14,8 @@ export const AKSI_AKTIVITAS = {
   arsipkan: { label: 'Arsipkan', kelas: 'bg-neutral-500/10 text-neutral-600' },
   keluarkan_arsip: { label: 'Keluarkan dari arsip', kelas: 'bg-emerald-500/10 text-emerald-700' },
   tugaskan: { label: 'Tugaskan verifikator', kelas: 'bg-blue-500/10 text-blue-700' },
+  kurasi: { label: 'Kurasi klasifikasi', kelas: 'bg-blue-500/10 text-blue-700' },
+  pengingat: { label: 'Kirim pengingat', kelas: 'bg-amber-500/10 text-amber-700' },
   ubah: { label: 'Ubah metadata', kelas: 'bg-slate-500/10 text-slate-700' },
   tambah_data: { label: 'Tambah data master', kelas: 'bg-emerald-500/10 text-emerald-700' },
   ubah_data: { label: 'Ubah data master', kelas: 'bg-blue-500/10 text-blue-700' },

@@ -18,6 +18,11 @@ import PerluPerbaikan from '../pages/opd/PerluPerbaikan'
 import DetailDokumenOpd from '../pages/opd/DetailDokumenOpd'
 import MenungguPersetujuan from '../pages/balitbang/MenungguPersetujuan'
 import DokumenTerverifikasi from '../pages/balitbang/DokumenTerverifikasi'
+import VerifikasiDokumen from '../pages/balitbang/VerifikasiDokumen'
+import KurasiKlasifikasi from '../pages/balitbang/KurasiKlasifikasi'
+import DetailKurasi from '../pages/balitbang/DetailKurasi'
+import PerluPerbaikanAdmin from '../pages/balitbang/PerluPerbaikanAdmin'
+import DetailPerluPerbaikan from '../pages/balitbang/DetailPerluPerbaikan'
 import Komponen from '../pages/Komponen'
 import KategoriSektor from '../pages/admin/KategoriSektor'
 import JenisDokumen from '../pages/admin/JenisDokumen'
@@ -50,6 +55,9 @@ const HALAMAN_KHUSUS = {
   'verifikator-verifikasi': <TugasSaya />,
   'verifikator-riwayat': <RiwayatVerifikasi />,
   'admin_balitbang-dokumen-masuk': <DokumenMasuk />,
+  'admin_balitbang-verifikasi': <VerifikasiDokumen />,
+  'admin_balitbang-kurasi': <KurasiKlasifikasi />,
+  'admin_balitbang-perlu-perbaikan': <PerluPerbaikanAdmin />,
   'admin_balitbang-menunggu-persetujuan': <MenungguPersetujuan />,
   'admin_balitbang-terverifikasi': <DokumenTerverifikasi />,
   'admin-komponen': <Komponen />,
@@ -76,6 +84,9 @@ const HALAMAN_KHUSUS = {
 const KUNCI_HALAMAN_MASTER = [
   'super_admin-repository',
   'admin_balitbang-repository',
+  'admin_balitbang-verifikasi',
+  'admin_balitbang-kurasi',
+  'admin_balitbang-perlu-perbaikan',
   'super_admin-kategori',
   'admin_balitbang-kategori',
   'super_admin-jenis-dokumen',
@@ -126,6 +137,20 @@ export const RUTE_TAMBAHAN = [
     path: '/verifikator/dokumen/:id',
     peran: 'verifikator',
     elemen: <DetailDokumen />,
+  },
+  {
+    kunci: 'admin_balitbang-detail-kurasi',
+    path: '/balitbang/kurasi/:id',
+    peran: PERAN_MASTER,
+    tolakKe: PATH_AKSES_DITOLAK,
+    elemen: <DetailKurasi />,
+  },
+  {
+    kunci: 'admin_balitbang-detail-perlu-perbaikan',
+    path: '/balitbang/perlu-perbaikan/:id',
+    peran: PERAN_MASTER,
+    tolakKe: PATH_AKSES_DITOLAK,
+    elemen: <DetailPerluPerbaikan />,
   },
   {
     kunci: 'opd-detail-dokumen',

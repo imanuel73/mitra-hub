@@ -77,6 +77,8 @@ export const PATH_OPD_TERBATAS = [
 export function butuhAksesDitolak(pathname) {
   return (
     butuhPeranPersetujuan(pathname) ||
+    pathname.startsWith('/balitbang/kurasi/') ||
+    pathname.startsWith('/balitbang/perlu-perbaikan/') ||
     PATH_REPOSITORY_INTERNAL.some(
       (path) => pathname === path || pathname.startsWith(`${path}/`),
     ) ||
