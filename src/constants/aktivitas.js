@@ -16,6 +16,10 @@ export const AKSI_AKTIVITAS = {
   tugaskan: { label: 'Tugaskan verifikator', kelas: 'bg-blue-500/10 text-blue-700' },
   kurasi: { label: 'Kurasi klasifikasi', kelas: 'bg-blue-500/10 text-blue-700' },
   pengingat: { label: 'Kirim pengingat', kelas: 'bg-amber-500/10 text-amber-700' },
+  usulan_baru: { label: 'Usulan kajian baru', kelas: 'bg-sky-500/10 text-sky-700' },
+  ubah_usulan: { label: 'Ubah usulan', kelas: 'bg-slate-500/10 text-slate-700' },
+  batalkan_usulan: { label: 'Batalkan usulan', kelas: 'bg-red-500/10 text-red-700' },
+  tanggapi_usulan: { label: 'Tanggapi usulan', kelas: 'bg-blue-500/10 text-blue-700' },
   ubah: { label: 'Ubah metadata', kelas: 'bg-slate-500/10 text-slate-700' },
   tambah_data: { label: 'Tambah data master', kelas: 'bg-emerald-500/10 text-emerald-700' },
   ubah_data: { label: 'Ubah data master', kelas: 'bg-blue-500/10 text-blue-700' },
@@ -39,6 +43,7 @@ export const JENIS_ENTITAS_AKTIVITAS = {
   opd: 'OPD',
   pengguna: 'Pengguna',
   pengaturan: 'Pengaturan Sistem',
+  usulan: 'Usulan Kajian',
   sistem: 'Sistem',
 }
 

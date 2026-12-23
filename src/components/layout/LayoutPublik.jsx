@@ -50,6 +50,31 @@ export default function LayoutPublik({ children }) {
             >
               Repository
             </NavLink>
+            <NavLink
+              to="/usulan"
+              end
+              className={({ isActive }) =>
+                `rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${
+                  isActive
+                    ? 'bg-sidebar-surface text-on-dark'
+                    : 'text-on-dark-muted hover:text-on-dark'
+                }`
+              }
+            >
+              Usulan
+            </NavLink>
+            <NavLink
+              to="/usulan/status"
+              className={({ isActive }) =>
+                `rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${
+                  isActive
+                    ? 'bg-sidebar-surface text-on-dark'
+                    : 'text-on-dark-muted hover:text-on-dark'
+                }`
+              }
+            >
+              Cek Status Usulan
+            </NavLink>
           </nav>
 
           <div className="ml-auto flex items-center gap-2">
@@ -84,13 +109,26 @@ export default function LayoutPublik({ children }) {
         <p className="mt-1">
           Menghubungkan Kajian, Membangun Kolaborasi, Menguatkan Kebijakan.
         </p>
-        <p className="mt-3">
+        <p className="mt-3 flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
           <Link
             to="/repository"
             className="inline-flex items-center gap-1.5 font-semibold text-accent hover:text-accent-hover"
           >
             Jelajahi repository kajian
             <ArrowRight className="size-3.5" strokeWidth={2} aria-hidden="true" />
+          </Link>
+          <Link
+            to="/usulan"
+            className="inline-flex items-center gap-1.5 font-semibold text-accent hover:text-accent-hover"
+          >
+            Ajukan usulan kajian
+            <ArrowRight className="size-3.5" strokeWidth={2} aria-hidden="true" />
+          </Link>
+          <Link
+            to="/usulan/status"
+            className="font-semibold text-ink-muted hover:text-ink"
+          >
+            Cek status usulan
           </Link>
         </p>
       </footer>

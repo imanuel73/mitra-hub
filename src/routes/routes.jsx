@@ -23,6 +23,10 @@ import KurasiKlasifikasi from '../pages/balitbang/KurasiKlasifikasi'
 import DetailKurasi from '../pages/balitbang/DetailKurasi'
 import PerluPerbaikanAdmin from '../pages/balitbang/PerluPerbaikanAdmin'
 import DetailPerluPerbaikan from '../pages/balitbang/DetailPerluPerbaikan'
+import UsulanMasuk from '../pages/balitbang/UsulanMasuk'
+import DetailUsulan from '../pages/balitbang/DetailUsulan'
+import UsulanSaya from '../pages/opd/UsulanSaya'
+import AjukanUsulan from '../pages/opd/AjukanUsulan'
 import Komponen from '../pages/Komponen'
 import KategoriSektor from '../pages/admin/KategoriSektor'
 import JenisDokumen from '../pages/admin/JenisDokumen'
@@ -51,6 +55,7 @@ const HALAMAN_KHUSUS = {
   'opd-menunggu': <MenungguVerifikasi />,
   'opd-terverifikasi': <DokumenTerverifikasiOpd />,
   'opd-profil': <ProfilOpd />,
+  'opd-usulan-saya': <UsulanSaya />,
   'verifikator-tugas-saya': <TugasSaya />,
   'verifikator-verifikasi': <TugasSaya />,
   'verifikator-riwayat': <RiwayatVerifikasi />,
@@ -58,6 +63,8 @@ const HALAMAN_KHUSUS = {
   'admin_balitbang-verifikasi': <VerifikasiDokumen />,
   'admin_balitbang-kurasi': <KurasiKlasifikasi />,
   'admin_balitbang-perlu-perbaikan': <PerluPerbaikanAdmin />,
+  'admin_balitbang-usulan-masuk': <UsulanMasuk />,
+  'super_admin-usulan-masuk': <UsulanMasuk />,
   'admin_balitbang-menunggu-persetujuan': <MenungguPersetujuan />,
   'admin_balitbang-terverifikasi': <DokumenTerverifikasi />,
   'admin-komponen': <Komponen />,
@@ -87,6 +94,8 @@ const KUNCI_HALAMAN_MASTER = [
   'admin_balitbang-verifikasi',
   'admin_balitbang-kurasi',
   'admin_balitbang-perlu-perbaikan',
+  'admin_balitbang-usulan-masuk',
+  'super_admin-usulan-masuk',
   'super_admin-kategori',
   'admin_balitbang-kategori',
   'super_admin-jenis-dokumen',
@@ -153,10 +162,36 @@ export const RUTE_TAMBAHAN = [
     elemen: <DetailPerluPerbaikan />,
   },
   {
+    kunci: 'admin_balitbang-detail-usulan',
+    path: '/balitbang/usulan/:id',
+    peran: PERAN_MASTER,
+    tolakKe: PATH_AKSES_DITOLAK,
+    elemen: <DetailUsulan />,
+  },
+  {
+    kunci: 'super_admin-detail-usulan',
+    path: '/admin/usulan/:id',
+    peran: PERAN_MASTER,
+    tolakKe: PATH_AKSES_DITOLAK,
+    elemen: <DetailUsulan />,
+  },
+  {
     kunci: 'opd-detail-dokumen',
     path: '/opd/dokumen/:id',
     peran: 'opd',
     elemen: <DetailDokumenOpd />,
+  },
+  {
+    kunci: 'opd-ajukan-usulan',
+    path: '/opd/usulan-saya/ajukan',
+    peran: 'opd',
+    elemen: <AjukanUsulan />,
+  },
+  {
+    kunci: 'opd-ubah-usulan',
+    path: '/opd/usulan-saya/:id/ubah',
+    peran: 'opd',
+    elemen: <AjukanUsulan />,
   },
   {
     kunci: 'opd-detail-perlu-perbaikan',

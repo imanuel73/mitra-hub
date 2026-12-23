@@ -1,7 +1,8 @@
 // Lapisan penyimpanan data contoh (HANYA UNTUK PENGEMBANGAN).
 //
 // Data contoh (dokumen, checklist, riwayat, catatan perbaikan, aktivitas,
-// sektor/subbidang, jenis dokumen, kata kunci standar, OPD, pengguna)
+// usulan kajian, sektor/subbidang, jenis dokumen, kata kunci standar, OPD,
+// pengguna)
 // disimpan di localStorage agar perubahan bertahan saat halaman di-refresh
 // atau saat pengguna keluar lalu masuk lagi. Saat aplikasi dibuka, data
 // dimuat dari localStorage; jika kosong, data diisi dari seed di src/mocks.
@@ -23,6 +24,7 @@ import {
   SEKTOR_CONTOH,
 } from '../mocks/masterData.js'
 import { OPD_CONTOH } from '../mocks/opd.js'
+import { USULAN_CONTOH } from '../mocks/usulan.js'
 import { PENGGUNA_TAMBAHAN } from '../mocks/pengguna.js'
 import { PENGATURAN_AWAL, PENGATURAN_CONTOH } from '../constants/pengaturan.js'
 import { keHurufKecil } from './pembantu.js'
@@ -39,6 +41,7 @@ function salin(nilai) {
 const DATA_AWAL = {
   dokumen: salin(DOKUMEN_CONTOH),
   aktivitas: salin(AKTIVITAS_CONTOH),
+  usulan: salin(USULAN_CONTOH),
   riwayat: {},
   checklist: {},
   catatanPerbaikan: {},
@@ -153,6 +156,16 @@ function muatDariPenyimpanan() {
   if (!isi) return false
   gantiIsiArray(DOKUMEN_CONTOH, isi.dokumen)
   gantiIsiArray(AKTIVITAS_CONTOH, isi.aktivitas)
+  // Data usulan berisi data pribadi pengusul dan metadata surat; backend asli
+  // wajib menyimpannya aman dan membatasi akses ke Admin Balitbang, Super
+  // Admin, dan pengusulnya. Data usulan format lama (sebelum field `usulan`
+  // ada) diabaikan dan diganti seed agar bentuk datanya tetap konsisten.
+  const usulanTersimpan =
+    Array.isArray(isi.usulan) &&
+    isi.usulan.every((item) => item && typeof item.usulan === 'string')
+      ? isi.usulan
+      : DATA_AWAL.usulan
+  gantiIsiArray(USULAN_CONTOH, usulanTersimpan)
   gantiIsiObjek(RIWAYAT_TERSIMPAN, isi.riwayat)
   gantiIsiObjek(HASIL_CHECKLIST_TERSIMPAN, isi.checklist)
   gantiIsiObjek(CATATAN_PERBAIKAN_TERSIMPAN, isi.catatanPerbaikan)
@@ -183,6 +196,7 @@ export function simpanDataContoh({ beriTahu = true } = {}) {
       data: {
         dokumen: DOKUMEN_CONTOH,
         aktivitas: AKTIVITAS_CONTOH,
+        usulan: USULAN_CONTOH,
         riwayat: RIWAYAT_TERSIMPAN,
         checklist: HASIL_CHECKLIST_TERSIMPAN,
         catatanPerbaikan: CATATAN_PERBAIKAN_TERSIMPAN,
@@ -221,6 +235,7 @@ export function muatUlangDataContoh() {
 export function aturUlangDataContoh() {
   gantiIsiArray(DOKUMEN_CONTOH, DATA_AWAL.dokumen)
   gantiIsiArray(AKTIVITAS_CONTOH, DATA_AWAL.aktivitas)
+  gantiIsiArray(USULAN_CONTOH, DATA_AWAL.usulan)
   gantiIsiObjek(RIWAYAT_TERSIMPAN, DATA_AWAL.riwayat)
   gantiIsiObjek(HASIL_CHECKLIST_TERSIMPAN, DATA_AWAL.checklist)
   gantiIsiObjek(CATATAN_PERBAIKAN_TERSIMPAN, DATA_AWAL.catatanPerbaikan)

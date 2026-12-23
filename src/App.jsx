@@ -7,6 +7,8 @@ import AksesDitolak from './pages/AksesDitolak'
 import Beranda from './pages/Beranda'
 import Repository from './pages/Repository'
 import DetailRepository from './pages/DetailRepository'
+import Usulan from './pages/Usulan'
+import StatusUsulan from './pages/StatusUsulan'
 import { PERAN } from './constants/peran'
 import { RUTE_TAMBAHAN, daftarRute } from './routes/routes'
 import { BatasiPeran, PerluMasuk } from './routes/PenjagaRute'
@@ -45,6 +47,8 @@ export default function App() {
             <Route path="/" element={<Beranda />} />
             <Route path="/repository" element={<Repository />} />
             <Route path="/repository/:id" element={<DetailRepository />} />
+            <Route path="/usulan" element={<Usulan />} />
+            <Route path="/usulan/status" element={<StatusUsulan />} />
             <Route path="/masuk" element={<Masuk />} />
             <Route path="/akses-ditolak" element={<AksesDitolak />} />
             <Route
