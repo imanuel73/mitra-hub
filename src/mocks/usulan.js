@@ -14,7 +14,7 @@
 export const USULAN_CONTOH = [
   {
     id: 'usl-001',
-    kode: 'USL-2026-0001',
+    kode: 'USL-2026-7KQ9X2',
     nama: 'Rina Kusuma',
     kontak: 'rina.kusuma@contoh.id',
     instansi: 'Komunitas Peduli UMKM',
@@ -35,8 +35,13 @@ export const USULAN_CONTOH = [
     persetujuanData: true,
     status: 'baru',
     opdTujuan: '',
+    tanggalDiteruskan: null,
     tanggalKirim: '2026-12-18T09:15:00.000Z',
     tanggalDiperbarui: '2026-12-18T09:15:00.000Z',
+    rekomendasiOpd: '',
+    alasanRekomendasi: '',
+    tanggapanOpd: null,
+    tanggapanAkhir: null,
     riwayat: [
       {
         status: 'baru',
@@ -49,7 +54,7 @@ export const USULAN_CONTOH = [
   },
   {
     id: 'usl-002',
-    kode: 'USL-2026-0002',
+    kode: 'USL-2026-M4RT8P',
     nama: 'Agus Salim',
     kontak: '081234567890',
     instansi: 'Dinas Pendidikan Kota',
@@ -66,8 +71,13 @@ export const USULAN_CONTOH = [
     persetujuanData: true,
     status: 'diteruskan',
     opdTujuan: 'dinas-pu',
+    tanggalDiteruskan: '2026-12-12T07:30:00.000Z',
     tanggalKirim: '2026-12-10T03:40:00.000Z',
     tanggalDiperbarui: '2026-12-12T07:30:00.000Z',
+    rekomendasiOpd: '',
+    alasanRekomendasi: '',
+    tanggapanOpd: null,
+    tanggapanAkhir: null,
     riwayat: [
       {
         status: 'baru',
@@ -80,6 +90,7 @@ export const USULAN_CONTOH = [
         status: 'diteruskan',
         catatan:
           'Usulan telah diteruskan ke Dinas Pekerjaan Umum dan Penataan Ruang untuk ditindaklanjuti.',
+        opdTujuan: 'dinas-pu',
         waktu: '2026-12-12T07:30:00.000Z',
         oleh: 'Dewi Anggraini',
         olehId: 'balitbang@mitrahub.go.id',
@@ -88,7 +99,7 @@ export const USULAN_CONTOH = [
   },
   {
     id: 'usl-003',
-    kode: 'USL-2026-0003',
+    kode: 'USL-2026-W2HN6D',
     nama: 'Andi Prasetyo',
     kontak: 'andi@mitrahub.go.id',
     instansi: 'Dinas Pendidikan Kota',
@@ -109,8 +120,13 @@ export const USULAN_CONTOH = [
     persetujuanData: true,
     status: 'ditinjau',
     opdTujuan: '',
+    tanggalDiteruskan: null,
     tanggalKirim: '2026-12-14T06:00:00.000Z',
     tanggalDiperbarui: '2026-12-15T02:10:00.000Z',
+    rekomendasiOpd: '',
+    alasanRekomendasi: '',
+    tanggapanOpd: null,
+    tanggapanAkhir: null,
     riwayat: [
       {
         status: 'baru',

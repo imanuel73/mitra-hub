@@ -186,7 +186,7 @@ function FormUsulan({ opsiSektor, opsiOpd, pengaturan, onBerhasil }) {
             className={KELAS_INPUT}
           />
           <p id="usulan-kontak-bantuan" className="mt-1.5 text-xs text-ink-muted">
-            Gunakan kontak yang sama saat mengecek status usulan.
+            Kontak tidak ditampilkan kepada tamu maupun Operator OPD.
           </p>
           {galat.kontak && (
             <p role="alert" className="mt-1.5 text-xs font-semibold text-red-600 dark:text-red-400">
@@ -423,8 +423,8 @@ export default function Usulan() {
           <p className="mt-3 max-w-2xl text-sm leading-relaxed text-on-dark-muted sm:text-base">
             Masyarakat, akademisi, dan organisasi dapat mengusulkan topik kajian
             kepada Balitbang tanpa perlu masuk. Usulan ditinjau oleh Admin
-            Balitbang, lalu status dan tanggapannya dapat Anda cek dengan kode
-            usulan.
+            Balitbang, lalu status dan tanggapan akhirnya dapat Anda cek dengan
+            kode usulan dan nama pengusul.
           </p>
         </div>
       </section>
@@ -503,9 +503,9 @@ export default function Usulan() {
             </h2>
             <ol className="mt-3 space-y-2.5 text-sm leading-relaxed text-ink-muted">
               <li>1. Anda mengisi formulir tanpa perlu masuk.</li>
-              <li>2. Sistem memberi kode usulan, contoh USL-2026-0001.</li>
-              <li>3. Admin Balitbang meninjau dan memberi tanggapan.</li>
-              <li>4. Anda mengecek status dengan kode dan kontak yang sama.</li>
+              <li>2. Sistem memberi kode usulan acak, contoh USL-2026-7KQ9X2.</li>
+              <li>3. Admin Balitbang meninjau dan memberi tanggapan akhir.</li>
+              <li>4. Anda mengecek status dengan kode dan nama pengusul yang sama.</li>
             </ol>
           </div>
           <div className="rounded-card border border-line bg-surface p-5">

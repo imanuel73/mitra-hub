@@ -5,14 +5,14 @@ import LayoutPublik from '../components/layout/LayoutPublik'
 import Button from '../components/ui/Button'
 import StatusUsulanBadge from '../components/ui/StatusUsulanBadge'
 import { cekStatusUsulan } from '../services/usulanService'
-import { formatTanggal, formatWaktuLengkap } from '../utils/tanggal'
+import { formatTanggal } from '../utils/tanggal'
 
 const KELAS_INPUT =
   'w-full rounded-xl border border-line bg-surface px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25'
 
 function FormCekStatus({ onHasil }) {
   const [kode, setKode] = useState('')
-  const [kontak, setKontak] = useState('')
+  const [nama, setNama] = useState('')
   const [galat, setGalat] = useState('')
   const [mencari, setMencari] = useState(false)
 
@@ -22,15 +22,15 @@ function FormCekStatus({ onHasil }) {
       setGalat('Kode usulan wajib diisi.')
       return
     }
-    if (!kontak.trim()) {
-      setGalat('Email atau kontak wajib diisi.')
+    if (!nama.trim()) {
+      setGalat('Nama pengusul wajib diisi.')
       return
     }
 
     setMencari(true)
     setGalat('')
     try {
-      const hasil = await cekStatusUsulan({ kode, kontak })
+      const hasil = await cekStatusUsulan({ kode, nama })
       onHasil(hasil)
     } catch (kesalahan) {
       onHasil(null)
@@ -54,30 +54,31 @@ function FormCekStatus({ onHasil }) {
             setKode(event.target.value)
             setGalat('')
           }}
-          placeholder="Contoh: USL-2026-0001"
+          placeholder="Contoh: USL-2026-7KQ9X2"
           autoComplete="off"
           className={KELAS_INPUT}
         />
       </div>
       <div>
-        <label htmlFor="cek-kontak-usulan" className="mb-1.5 block text-sm font-semibold text-ink">
-          Email atau kontak pengusul <span className="text-accent">*</span>
+        <label htmlFor="cek-nama-usulan" className="mb-1.5 block text-sm font-semibold text-ink">
+          Nama pengusul <span className="text-accent">*</span>
         </label>
         <input
-          id="cek-kontak-usulan"
+          id="cek-nama-usulan"
           type="text"
-          value={kontak}
+          value={nama}
           onChange={(event) => {
-            setKontak(event.target.value)
+            setNama(event.target.value)
             setGalat('')
           }}
-          placeholder="Sama dengan yang diisi saat mengirim usulan"
+          placeholder="Sama dengan nama yang diisi saat mengirim usulan"
           autoComplete="off"
-          aria-describedby="cek-kontak-bantuan"
+          aria-describedby="cek-nama-bantuan"
           className={KELAS_INPUT}
         />
-        <p id="cek-kontak-bantuan" className="mt-1.5 text-xs text-ink-muted">
-          Demi privasi, status hanya ditampilkan bila kode dan kontak cocok.
+        <p id="cek-nama-bantuan" className="mt-1.5 text-xs text-ink-muted">
+          Huruf besar-kecil tidak dibedakan. Status hanya ditampilkan bila kode
+          dan nama pengusul cocok.
         </p>
       </div>
 
@@ -116,8 +117,8 @@ export default function StatusUsulan() {
             Cek <span className="text-accent">status usulan</span> Anda.
           </h1>
           <p className="mt-3 max-w-2xl text-sm leading-relaxed text-on-dark-muted sm:text-base">
-            Masukkan kode usulan dan email atau kontak yang Anda pakai saat
-            mengirim usulan untuk melihat status dan tanggapan Balitbang.
+            Masukkan kode usulan dan nama pengusul yang Anda pakai saat
+            mengirim usulan untuk melihat status dan tanggapan akhir Balitbang.
           </p>
         </div>
       </section>
@@ -143,20 +144,6 @@ export default function StatusUsulan() {
             </div>
 
             <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
-              <div className="sm:col-span-2">
-                <dt className="text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-muted">
-                  Ringkasan usulan
-                </dt>
-                <dd className="mt-0.5 font-semibold text-ink">{hasil.ringkasan}</dd>
-              </div>
-              {hasil.sektorNama && (
-                <div>
-                  <dt className="text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-muted">
-                    Sektor
-                  </dt>
-                  <dd className="mt-0.5 font-medium text-ink">{hasil.sektorNama}</dd>
-                </div>
-              )}
               <div>
                 <dt className="text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-muted">
                   Tanggal kirim
@@ -165,47 +152,29 @@ export default function StatusUsulan() {
                   {formatTanggal(hasil.tanggalKirim)}
                 </dd>
               </div>
-              {hasil.opdTujuanNama && (
-                <div className="sm:col-span-2">
-                  <dt className="text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-muted">
-                    Diteruskan ke OPD
-                  </dt>
-                  <dd className="mt-0.5 font-medium text-ink">{hasil.opdTujuanNama}</dd>
-                </div>
-              )}
+              <div>
+                <dt className="text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-muted">
+                  Status
+                </dt>
+                <dd className="mt-0.5 font-medium text-ink">{hasil.statusLabel}</dd>
+              </div>
             </dl>
 
-            <h2 className="mt-6 text-sm font-bold text-ink">Tanggapan Balitbang</h2>
-            {hasil.riwayat.length > 0 ? (
-              <ul className="mt-3 space-y-3">
-                {hasil.riwayat
-                  .slice()
-                  .reverse()
-                  .map((entri, indeks) => (
-                    <li
-                      key={`${entri.status}-${entri.waktu}-${indeks}`}
-                      className="rounded-xl border border-line bg-surface-muted/40 p-4"
-                    >
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <StatusUsulanBadge status={entri.status} />
-                        <span className="text-[11px] text-ink-muted">
-                          {formatWaktuLengkap(entri.waktu)}
-                        </span>
-                      </div>
-                      {entri.catatan && (
-                        <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-ink">
-                          {entri.catatan}
-                        </p>
-                      )}
-                    </li>
-                  ))}
-              </ul>
-            ) : (
-              <p className="mt-2 flex items-center gap-2 text-sm text-ink-muted">
-                <CheckCircle2 className="size-4" strokeWidth={1.75} aria-hidden="true" />
-                Usulan sudah diterima dan belum ada tanggapan tambahan.
-              </p>
-            )}
+            <div className="mt-6 rounded-xl border border-line bg-surface-muted/40 p-4">
+              <h2 className="text-sm font-bold text-ink">Tanggapan akhir Balitbang</h2>
+              {hasil.tanggapanAkhir?.teks ? (
+                <>
+                  <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-ink">
+                    {hasil.tanggapanAkhir.teks}
+                  </p>
+                </>
+              ) : (
+                <p className="mt-2 flex items-center gap-2 text-sm text-ink-muted">
+                  <CheckCircle2 className="size-4" strokeWidth={1.75} aria-hidden="true" />
+                  Belum ada tanggapan akhir dari Balitbang.
+                </p>
+              )}
+            </div>
           </div>
         )}
 

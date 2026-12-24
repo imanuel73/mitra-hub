@@ -111,6 +111,18 @@ export default function UsulanSaya() {
       label: 'Tanggapan',
       bisaUrut: false,
       render: (baris) => {
+        if (baris.tanggapanAkhir?.teks) {
+          return (
+            <div className="max-w-60">
+              <p className="text-[10px] font-bold uppercase tracking-[0.08em] text-emerald-700 dark:text-emerald-300">
+                Tanggapan akhir
+              </p>
+              <p className="mt-0.5 text-xs leading-snug text-ink">
+                {baris.tanggapanAkhir.teks}
+              </p>
+            </div>
+          )
+        }
         const terakhir = (baris.riwayat ?? [])
           .slice()
           .reverse()

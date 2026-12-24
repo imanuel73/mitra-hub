@@ -3,37 +3,38 @@ import { Link, useParams } from 'react-router-dom'
 import {
   ArrowLeft,
   Building2,
+  CheckCircle2,
   Clock,
   Download,
   FileText,
   Forward,
   Lock,
-  Save,
+  RotateCcw,
   UserRound,
 } from 'lucide-react'
 import PageHeader from '../../components/layout/PageHeader'
 import Button from '../../components/ui/Button'
+import Modal from '../../components/ui/Modal'
 import Notifikasi from '../../components/ui/Notifikasi'
 import PesanKosong from '../../components/ui/PesanKosong'
+import RekomendasiOpdBadge from '../../components/ui/RekomendasiOpdBadge'
 import StatusUsulanBadge from '../../components/ui/StatusUsulanBadge'
 import { ukuranBerkas } from '../../components/ui/UnggahBerkas'
+import FormMintaTanggapanUlang from '../../components/usulan/FormMintaTanggapanUlang'
+import FormTeruskanUsulan from '../../components/usulan/FormTeruskanUsulan'
+import FormTutupUsulan from '../../components/usulan/FormTutupUsulan'
 import useMuatData from '../../hooks/useMuatData'
 import { useAuth } from '../../context/AuthContext'
+import { labelStatusUsulan } from '../../constants/statusUsulan'
 import {
-  DAFTAR_STATUS_USULAN,
-  labelStatusUsulan,
-} from '../../constants/statusUsulan'
-import {
-  BATAS_PERMASALAHAN,
   detailUsulan,
+  mintaTanggapanUlang,
   opsiOpdTujuanUsulan,
-  tanggapiUsulan,
+  teruskanUsulan,
+  tutupUsulan,
   unduhSuratUsulan,
 } from '../../services/usulanService'
 import { formatTanggal, formatWaktuLengkap } from '../../utils/tanggal'
-
-const KELAS_INPUT =
-  'w-full rounded-xl border border-line bg-surface px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25'
 
 function Bagian({ judul, id, children, className = '' }) {
   return (
@@ -50,178 +51,6 @@ function Bagian({ judul, id, children, className = '' }) {
   )
 }
 
-function FormTanggapan({ opsiOpd, onSimpan }) {
-  const [status, setStatus] = useState('ditinjau')
-  const [catatan, setCatatan] = useState('')
-  const [opdTujuan, setOpdTujuan] = useState('')
-  const [galat, setGalat] = useState({})
-  const [proses, setProses] = useState(false)
-
-  const kirim = async (event) => {
-    event.preventDefault()
-    const galatBaru = {}
-    if (!status) galatBaru.status = 'Status usulan wajib dipilih.'
-    if (!catatan.trim()) {
-      galatBaru.catatan =
-        'Catatan tanggapan wajib diisi karena akan terlihat oleh pengusul.'
-    } else if (catatan.trim().length < 5) {
-      galatBaru.catatan = 'Catatan tanggapan minimal 5 karakter.'
-    }
-    if (status === 'diteruskan' && !opdTujuan) {
-      galatBaru.opdTujuan = 'OPD tujuan wajib dipilih untuk meneruskan usulan.'
-    }
-    setGalat(galatBaru)
-    if (Object.keys(galatBaru).length > 0) return
-
-    setProses(true)
-    try {
-      await onSimpan({ status, catatan, opdTujuan })
-      setCatatan('')
-      setOpdTujuan('')
-      setGalat({})
-    } catch (kesalahan) {
-      setGalat({ umum: kesalahan.message })
-    } finally {
-      setProses(false)
-    }
-  }
-
-  return (
-    <form onSubmit={kirim} noValidate className="mt-4 space-y-4">
-      <div>
-        <label
-          htmlFor="tanggapan-status"
-          className="mb-1.5 block text-sm font-semibold text-ink"
-        >
-          Status usulan <span className="text-accent">*</span>
-        </label>
-        <select
-          id="tanggapan-status"
-          value={status}
-          onChange={(event) => {
-            setStatus(event.target.value)
-            setGalat((sebelumnya) => ({
-              ...sebelumnya,
-              status: undefined,
-              opdTujuan: undefined,
-              umum: undefined,
-            }))
-          }}
-          aria-invalid={Boolean(galat.status)}
-          className={KELAS_INPUT}
-        >
-          {DAFTAR_STATUS_USULAN.map((item) => (
-            <option key={item.kunci} value={item.kunci}>
-              {item.label}
-            </option>
-          ))}
-        </select>
-        {galat.status && (
-          <p role="alert" className="mt-1.5 text-xs font-semibold text-red-600 dark:text-red-400">
-            {galat.status}
-          </p>
-        )}
-      </div>
-
-      {status === 'diteruskan' && (
-        <div>
-          <p className="mb-1.5 text-sm font-semibold text-ink">Teruskan ke OPD</p>
-          <label
-            htmlFor="tanggapan-opd-tujuan"
-            className="mb-1.5 block text-xs font-semibold text-ink-muted"
-          >
-            OPD tujuan <span className="text-accent">*</span>
-          </label>
-          <select
-            id="tanggapan-opd-tujuan"
-            value={opdTujuan}
-            onChange={(event) => {
-              setOpdTujuan(event.target.value)
-              setGalat((sebelumnya) => ({
-                ...sebelumnya,
-                opdTujuan: undefined,
-                umum: undefined,
-              }))
-            }}
-            aria-invalid={Boolean(galat.opdTujuan)}
-            className={KELAS_INPUT}
-          >
-            <option value="">Pilih OPD tujuan</option>
-            {opsiOpd.map((item) => (
-              <option key={item.nilai} value={item.nilai}>
-                {item.label}
-              </option>
-            ))}
-          </select>
-          <p className="mt-1.5 text-xs text-ink-muted">
-            Status akan berubah menjadi Diteruskan ke OPD. Tindak lanjut di sisi
-            Operator OPD penerima belum tersedia.
-          </p>
-          {galat.opdTujuan && (
-            <p role="alert" className="mt-1.5 text-xs font-semibold text-red-600 dark:text-red-400">
-              {galat.opdTujuan}
-            </p>
-          )}
-        </div>
-      )}
-
-      <div>
-        <label
-          htmlFor="tanggapan-catatan"
-          className="mb-1.5 block text-sm font-semibold text-ink"
-        >
-          Catatan tanggapan <span className="text-accent">*</span>
-        </label>
-        <textarea
-          id="tanggapan-catatan"
-          rows={5}
-          maxLength={BATAS_PERMASALAHAN}
-          value={catatan}
-          onChange={(event) => {
-            setCatatan(event.target.value)
-            setGalat((sebelumnya) => ({
-              ...sebelumnya,
-              catatan: undefined,
-              umum: undefined,
-            }))
-          }}
-          aria-invalid={Boolean(galat.catatan)}
-          aria-describedby="tanggapan-catatan-bantuan"
-          placeholder="Tuliskan tanggapan yang akan terlihat oleh pengusul saat cek status."
-          className={KELAS_INPUT}
-        />
-        <p id="tanggapan-catatan-bantuan" className="mt-1.5 text-xs text-ink-muted">
-          {catatan.trim().length}/{BATAS_PERMASALAHAN} karakter. Catatan ini
-          terlihat oleh pengusul dan tercatat di riwayat aktivitas.
-        </p>
-        {galat.catatan && (
-          <p role="alert" className="mt-1.5 text-xs font-semibold text-red-600 dark:text-red-400">
-            {galat.catatan}
-          </p>
-        )}
-      </div>
-
-      {galat.umum && (
-        <p
-          role="alert"
-          className="rounded-xl border border-red-500/30 bg-red-500/10 p-2.5 text-xs font-semibold text-red-700 dark:text-red-300"
-        >
-          {galat.umum}
-        </p>
-      )}
-
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-[11px] text-ink-muted">
-          Status saat ini akan diganti dengan status yang dipilih.
-        </p>
-        <Button type="submit" Ikon={Save} disabled={proses}>
-          {proses ? 'Menyimpan…' : 'Simpan Tanggapan'}
-        </Button>
-      </div>
-    </form>
-  )
-}
-
 export default function DetailUsulan() {
   const { id } = useParams()
   const { pengguna } = useAuth()
@@ -229,6 +58,7 @@ export default function DetailUsulan() {
 
   const [notifikasi, setNotifikasi] = useState(null)
   const [versi, setVersi] = useState(0)
+  const [modal, setModal] = useState(null)
 
   const { data, memuat, galat } = useMuatData(async () => {
     const [usulan, opd] = await Promise.all([
@@ -250,15 +80,40 @@ export default function DetailUsulan() {
     </Link>
   )
 
-  const simpanTanggapan = async (nilai) => {
-    const statusLama = usulan.status
-    const hasil = await tanggapiUsulan(usulan.id, nilai, { pengguna })
+  const tutupModal = () => setModal(null)
+
+  const simpanTeruskan = async (nilai) => {
+    const opdLama = usulan.opdTujuan
+    const hasil = await teruskanUsulan(usulan.id, nilai, { pengguna })
     setNotifikasi({
       jenis: 'sukses',
-      teks: `Tanggapan tersimpan. Status berubah dari ${labelStatusUsulan(statusLama)} menjadi ${labelStatusUsulan(hasil.status)}${
-        hasil.opdTujuanNama ? ` dan diteruskan ke ${hasil.opdTujuanNama}` : ''
-      }.`,
+      teks:
+        opdLama && opdLama !== hasil.opdTujuan
+          ? `OPD tujuan diganti. Usulan ${hasil.kode} kini diteruskan ke ${hasil.opdTujuanNama} dengan status ${hasil.statusLabel}.`
+          : `Usulan ${hasil.kode} diteruskan ke ${hasil.opdTujuanNama} dengan status ${hasil.statusLabel}.`,
     })
+    setModal(null)
+    setVersi((sebelumnya) => sebelumnya + 1)
+  }
+
+  const simpanMintaUlang = async (nilai) => {
+    const hasil = await mintaTanggapanUlang(usulan.id, nilai, { pengguna })
+    setNotifikasi({
+      jenis: 'sukses',
+      teks: `Permintaan tanggapan ulang tersimpan. Status usulan ${hasil.kode} kembali menjadi ${hasil.statusLabel}.`,
+    })
+    setModal(null)
+    setVersi((sebelumnya) => sebelumnya + 1)
+  }
+
+  const simpanTutup = async (nilai) => {
+    const statusLama = usulan.status
+    const hasil = await tutupUsulan(usulan.id, nilai, { pengguna })
+    setNotifikasi({
+      jenis: 'sukses',
+      teks: `Usulan ${hasil.kode} ditutup. Status berubah dari ${labelStatusUsulan(statusLama)} menjadi ${hasil.statusLabel}. Tanggapan akhir kini terlihat oleh pengusul saat cek status.`,
+    })
+    setModal(null)
     setVersi((sebelumnya) => sebelumnya + 1)
   }
 
@@ -317,6 +172,9 @@ export default function DetailUsulan() {
   }
 
   const riwayat = usulan.riwayat ?? []
+  const sudahDiteruskan = Boolean(usulan.opdTujuan)
+  const tanggapanOpd = usulan.tanggapanOpd
+  const tanggapanAkhir = usulan.tanggapanAkhir
 
   return (
     <>
@@ -434,6 +292,45 @@ export default function DetailUsulan() {
             </dl>
           </Bagian>
 
+          {tanggapanOpd && (
+            <Bagian judul="Tanggapan OPD" id="tanggapan-opd-usulan">
+              <div className="mt-2 flex flex-wrap items-center gap-2">
+                <RekomendasiOpdBadge rekomendasi={usulan.rekomendasiOpd} />
+              </div>
+              <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-ink">
+                {tanggapanOpd.teks}
+              </p>
+              {usulan.alasanRekomendasi && (
+                <div className="mt-3 rounded-xl border border-line bg-surface-muted/40 p-3">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-muted">
+                    Alasan
+                  </p>
+                  <p className="mt-1 whitespace-pre-line text-sm leading-relaxed text-ink">
+                    {usulan.alasanRekomendasi}
+                  </p>
+                </div>
+              )}
+              <p className="mt-2 text-[11px] text-ink-muted">
+                {tanggapanOpd.oleh} · {formatWaktuLengkap(tanggapanOpd.waktu)}
+              </p>
+            </Bagian>
+          )}
+
+          {tanggapanAkhir && (
+            <Bagian judul="Tanggapan akhir Balitbang" id="tanggapan-akhir-usulan">
+              <div className="mt-2 flex flex-wrap items-center gap-2">
+                <StatusUsulanBadge status={tanggapanAkhir.status ?? usulan.status} />
+              </div>
+              <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-ink">
+                {tanggapanAkhir.teks}
+              </p>
+              <p className="mt-2 text-[11px] text-ink-muted">
+                {tanggapanAkhir.oleh || 'Admin Balitbang'} ·{' '}
+                {formatWaktuLengkap(tanggapanAkhir.waktu)}
+              </p>
+            </Bagian>
+          )}
+
           <Bagian judul="Riwayat status" id="riwayat-usulan">
             <ol className="mt-4 space-y-3">
               {riwayat
@@ -501,25 +398,103 @@ export default function DetailUsulan() {
             </dl>
           </Bagian>
 
-          <Bagian judul="Beri tanggapan" id="form-tanggapan-usulan">
-            <p className="mt-1.5 text-xs leading-relaxed text-ink-muted">
-              Setiap perubahan status wajib disertai catatan tanggapan yang
-              terlihat oleh pengusul saat cek status. Pilih status Diteruskan ke
-              OPD untuk meneruskan usulan ke OPD tujuan.
-            </p>
-            <FormTanggapan
-              key={`${usulan.id}-${riwayat.length}`}
-              opsiOpd={data?.opd ?? []}
-              onSimpan={simpanTanggapan}
-            />
-            <p className="mt-3 flex items-start gap-1.5 text-[11px] leading-relaxed text-ink-muted">
-              <Forward className="mt-0.5 size-3.5 shrink-0 text-accent" strokeWidth={1.75} aria-hidden="true" />
-              Tindak lanjut usulan di halaman Operator OPD penerima belum
-              tersedia pada tahap ini.
-            </p>
+          <Bagian judul="Tindak lanjut usulan" id="tindak-lanjut-usulan">
+            {usulan.ditutup ? (
+              <p className="mt-2 flex items-start gap-2 text-xs leading-relaxed text-ink-muted">
+                <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-emerald-600" strokeWidth={1.75} aria-hidden="true" />
+                Usulan sudah ditutup dengan status {usulan.statusLabel}. Tanggapan
+                akhir sudah tercatat dan terlihat oleh pengusul.
+              </p>
+            ) : (
+              <>
+                <p className="mt-1.5 text-xs leading-relaxed text-ink-muted">
+                  Teruskan usulan ke OPD tujuan, minta tanggapan ulang, atau tutup
+                  usulan dengan status akhir dan tanggapan akhir untuk pengusul.
+                </p>
+                <div className="mt-4 flex flex-col gap-2">
+                  <Button Ikon={Forward} onClick={() => setModal('teruskan')}>
+                    {sudahDiteruskan ? 'Ganti OPD Tujuan' : 'Teruskan ke OPD'}
+                  </Button>
+                  {sudahDiteruskan && (
+                    <Button
+                      varian="kedua"
+                      Ikon={RotateCcw}
+                      onClick={() => setModal('minta')}
+                    >
+                      Minta Tanggapan Ulang
+                    </Button>
+                  )}
+                  <Button
+                    varian="kedua"
+                    Ikon={CheckCircle2}
+                    onClick={() => setModal('tutup')}
+                  >
+                    Tutup Usulan
+                  </Button>
+                </div>
+                {!sudahDiteruskan && (
+                  <p className="mt-3 text-[11px] leading-relaxed text-ink-muted">
+                    Usulan perlu diteruskan ke OPD terlebih dahulu agar OPD dapat
+                    memberi tanggapan. Usulan tetap dapat ditutup langsung bila
+                    diperlukan.
+                  </p>
+                )}
+              </>
+            )}
           </Bagian>
         </div>
       </div>
+
+      <Modal
+        terbuka={modal === 'teruskan'}
+        onTutup={tutupModal}
+        judul={sudahDiteruskan ? 'Ganti OPD tujuan' : 'Teruskan ke OPD'}
+        keterangan={
+          sudahDiteruskan
+            ? `Usulan ${usulan.kode} saat ini ditujukan ke ${usulan.opdTujuanNama || '—'}. Mengganti OPD tujuan dicatat di riwayat.`
+            : `Pilih OPD tujuan dan tulis catatan penerusan untuk usulan ${usulan.kode}.`
+        }
+      >
+        {modal === 'teruskan' && (
+          <FormTeruskanUsulan
+            key={`teruskan-${usulan.id}-${usulan.opdTujuan}`}
+            opsiOpd={data?.opd ?? []}
+            opdAwal={usulan.opdTujuan ?? ''}
+            onSimpan={simpanTeruskan}
+            onBatal={tutupModal}
+          />
+        )}
+      </Modal>
+
+      <Modal
+        terbuka={modal === 'minta'}
+        onTutup={tutupModal}
+        judul="Minta tanggapan ulang"
+        keterangan={`Status usulan ${usulan.kode} akan kembali menjadi Diteruskan ke OPD dan OPD tujuan akan menerima catatan baru.`}
+      >
+        {modal === 'minta' && (
+          <FormMintaTanggapanUlang
+            key={`minta-${usulan.id}-${riwayat.length}`}
+            onSimpan={simpanMintaUlang}
+            onBatal={tutupModal}
+          />
+        )}
+      </Modal>
+
+      <Modal
+        terbuka={modal === 'tutup'}
+        onTutup={tutupModal}
+        judul="Tutup usulan"
+        keterangan={`Pilih status akhir dan tulis tanggapan akhir untuk usulan ${usulan.kode}. Setelah ditutup, usulan tidak dapat diubah lagi.`}
+      >
+        {modal === 'tutup' && (
+          <FormTutupUsulan
+            key={`tutup-${usulan.id}-${riwayat.length}`}
+            onSimpan={simpanTutup}
+            onBatal={tutupModal}
+          />
+        )}
+      </Modal>
     </>
   )
 }

@@ -28,6 +28,8 @@ import UsulanMasuk from '../pages/balitbang/UsulanMasuk'
 import DetailUsulan from '../pages/balitbang/DetailUsulan'
 import UsulanSaya from '../pages/opd/UsulanSaya'
 import AjukanUsulan from '../pages/opd/AjukanUsulan'
+import UsulanDiteruskan from '../pages/opd/UsulanDiteruskan'
+import DetailUsulanDiteruskan from '../pages/opd/DetailUsulanDiteruskan'
 import Komponen from '../pages/Komponen'
 import KategoriSektor from '../pages/admin/KategoriSektor'
 import JenisDokumen from '../pages/admin/JenisDokumen'
@@ -58,6 +60,7 @@ const HALAMAN_KHUSUS = {
   'opd-terverifikasi': <DokumenTerverifikasiOpd />,
   'opd-profil': <ProfilOpd />,
   'opd-usulan-saya': <UsulanSaya />,
+  'opd-usulan-diteruskan': <UsulanDiteruskan />,
   'verifikator-tugas-saya': <TugasSaya />,
   'verifikator-verifikasi': <TugasSaya />,
   'verifikator-riwayat': <RiwayatVerifikasi />,
@@ -194,6 +197,12 @@ export const RUTE_TAMBAHAN = [
     path: '/opd/usulan-saya/:id/ubah',
     peran: 'opd',
     elemen: <AjukanUsulan />,
+  },
+  {
+    kunci: 'opd-detail-usulan-diteruskan',
+    path: '/opd/usulan-diteruskan/:id',
+    peran: 'opd',
+    elemen: <DetailUsulanDiteruskan />,
   },
   {
     kunci: 'opd-detail-perlu-perbaikan',

@@ -1,10 +1,11 @@
-// Lapisan service Usulan Kajian (fitur baru, terpisah dari alur dokumen).
+// Lapisan service Usulan Kajian (fitur terpisah dari alur dokumen).
 //
 // PERHATIAN DATA PRIBADI: data usulan berisi nama dan kontak pengusul.
 // Backend asli WAJIB menyimpannya dengan aman (enkripsi/akses terbatas),
 // membatasi akses data kontak dan berkas surat hanya untuk Admin Balitbang,
 // Super Admin, dan pengusulnya, serta tidak pernah menampilkannya di
-// repository atau daftar publik.
+// repository atau daftar publik. Kontak pengusul tidak boleh dikembalikan
+// kepada Operator OPD.
 //
 // PERHATIAN BERKAS: mock hanya menyimpan METADATA berkas surat (nama, ukuran,
 // tipe). Backend asli WAJIB menyimpan berkas di penyimpanan aman, memvalidasi
@@ -22,7 +23,12 @@ import {
   ASAL_USULAN,
   STATUS_USULAN,
   URUTAN_STATUS_USULAN,
+  STATUS_AKHIR_USULAN,
+  REKOMENDASI_OPD,
+  REKOMENDASI_WAJIB_ALASAN,
+  statusUsulanFinal,
   labelStatusUsulan,
+  labelRekomendasiOpd,
 } from '../constants/statusUsulan.js'
 import { keHurufKecil, salin, tunda, buatHalaman } from './pembantu.js'
 import { simpanDataContoh } from './penyimpananContoh.js'
@@ -46,6 +52,25 @@ export const INSTANSI_LAINNYA = 'lainnya'
 const KUNCI_KIRIM = 'mitra-hub-usulan-kirim'
 export const BATAS_KIRIM_CEPAT = 3
 export const JENDELA_KIRIM_MS = 10 * 60 * 1000
+
+// Pesan yang sama untuk kode salah maupun nama salah, agar tamu tidak dapat
+// menebak data mana yang keliru.
+export const PESAN_USULAN_TIDAK_DITEMUKAN =
+  'Usulan tidak ditemukan. Periksa kode dan nama pengusul'
+
+// Batas percobaan cek status untuk tamu.
+// Backend asli WAJIB membatasi percobaan per alamat IP (bukan hanya per
+// peramban) dan mencatat percobaan yang gagal, karena pembatasan di
+// localStorage hanya dapat dihapus oleh pengguna.
+const KUNCI_PERCOBAAN_CEK = 'mitra-hub-usulan-cek-status'
+export const BATAS_PERCOBAAN_CEK = 5
+export const LAMA_KUNCI_CEK_MS = 5 * 60 * 1000
+
+// Huruf dan angka acak untuk kode usulan; karakter mirip (0/O, 1/I) dibuang
+// agar mudah dibaca. Backend asli WAJIB memakai pembangkit acak yang aman
+// (CSPRNG) di server dan memastikan kode unik.
+const HURUF_KODE = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+export const PANJANG_ACAK_KODE = 6
 
 const POLA_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
@@ -82,6 +107,74 @@ function periksaBatasKirim() {
   return terbaru
 }
 
+function bacaPercobaanCek() {
+  if (typeof window === 'undefined' || !window.localStorage) {
+    return { gagal: 0, kunciSampai: 0 }
+  }
+  try {
+    const mentah = window.localStorage.getItem(KUNCI_PERCOBAAN_CEK)
+    const data = mentah ? JSON.parse(mentah) : null
+    const gagal = Number(data?.gagal)
+    const kunciSampai = Number(data?.kunciSampai)
+    return {
+      gagal: Number.isFinite(gagal) && gagal > 0 ? gagal : 0,
+      kunciSampai: Number.isFinite(kunciSampai) && kunciSampai > 0 ? kunciSampai : 0,
+    }
+  } catch {
+    return { gagal: 0, kunciSampai: 0 }
+  }
+}
+
+function simpanPercobaanCek(data) {
+  if (typeof window === 'undefined' || !window.localStorage) return
+  try {
+    window.localStorage.setItem(KUNCI_PERCOBAAN_CEK, JSON.stringify(data))
+  } catch {
+    // Abaikan bila penyimpanan tidak tersedia.
+  }
+}
+
+function periksaKunciCek() {
+  const sekarang = Date.now()
+  const data = bacaPercobaanCek()
+  if (data.kunciSampai > sekarang) {
+    const sisaMenit = Math.max(1, Math.ceil((data.kunciSampai - sekarang) / 60000))
+    throw new Error(
+      `Terlalu banyak percobaan yang salah. Silakan coba lagi dalam ${sisaMenit} menit.`,
+    )
+  }
+  // Kunci sudah berakhir: mulai hitungan baru.
+  if (data.kunciSampai && data.kunciSampai <= sekarang) {
+    simpanPercobaanCek({ gagal: 0, kunciSampai: 0 })
+  }
+}
+
+function catatPercobaanSalahCek() {
+  const sekarang = Date.now()
+  const data = bacaPercobaanCek()
+  const gagal = data.gagal + 1
+  if (gagal >= BATAS_PERCOBAAN_CEK) {
+    simpanPercobaanCek({ gagal: 0, kunciSampai: sekarang + LAMA_KUNCI_CEK_MS })
+    const menit = Math.round(LAMA_KUNCI_CEK_MS / 60000)
+    return `Terlalu banyak percobaan yang salah. Silakan coba lagi dalam ${menit} menit.`
+  }
+  simpanPercobaanCek({ gagal, kunciSampai: 0 })
+  return PESAN_USULAN_TIDAK_DITEMUKAN
+}
+
+function resetPercobaanCek() {
+  simpanPercobaanCek({ gagal: 0, kunciSampai: 0 })
+}
+
+// Nama pengusul dicocokkan tanpa peka huruf besar-kecil dan mengabaikan
+// spasi berlebih (awal, akhir, dan ganda di tengah).
+function normalisasiNama(nama) {
+  return String(nama ?? '')
+    .trim()
+    .replace(/\s+/g, ' ')
+    .toLocaleLowerCase('id-ID')
+}
+
 function validasiKontak(kontak) {
   const bersih = String(kontak ?? '').trim()
   if (!bersih) return 'Email atau kontak wajib diisi.'
@@ -97,15 +190,30 @@ function validasiKontak(kontak) {
   return ''
 }
 
+function acakKodePanjang(panjang) {
+  const hasil = []
+  if (typeof globalThis.crypto?.getRandomValues === 'function') {
+    const angka = new Uint32Array(panjang)
+    globalThis.crypto.getRandomValues(angka)
+    for (let i = 0; i < panjang; i += 1) {
+      hasil.push(HURUF_KODE[angka[i] % HURUF_KODE.length])
+    }
+    return hasil.join('')
+  }
+  for (let i = 0; i < panjang; i += 1) {
+    hasil.push(HURUF_KODE[Math.floor(Math.random() * HURUF_KODE.length)])
+  }
+  return hasil.join('')
+}
+
 function buatKodeUsulan(tahun) {
   const awalan = `USL-${tahun}-`
-  let nomorTerbesar = 0
-  USULAN_CONTOH.forEach((usulan) => {
-    if (typeof usulan.kode !== 'string' || !usulan.kode.startsWith(awalan)) return
-    const angka = Number(usulan.kode.slice(awalan.length))
-    if (Number.isFinite(angka) && angka > nomorTerbesar) nomorTerbesar = angka
-  })
-  return `${awalan}${String(nomorTerbesar + 1).padStart(4, '0')}`
+  for (let percobaan = 0; percobaan < 20; percobaan += 1) {
+    const kode = `${awalan}${acakKodePanjang(PANJANG_ACAK_KODE)}`
+    if (!USULAN_CONTOH.some((item) => item.kode === kode)) return kode
+  }
+  // Cadangan bila tabrakan berulang (sangat jarang).
+  return `${awalan}${acakKodePanjang(PANJANG_ACAK_KODE + 2)}`
 }
 
 function buatRingkasan(teks, batas = 110) {
@@ -248,8 +356,13 @@ function rakitUsulan({
     persetujuanData: true,
     status: 'baru',
     opdTujuan: '',
+    tanggalDiteruskan: null,
     tanggalKirim: waktu,
     tanggalDiperbarui: waktu,
+    rekomendasiOpd: '',
+    alasanRekomendasi: '',
+    tanggapanOpd: null,
+    tanggapanAkhir: null,
     riwayat: [
       {
         status: 'baru',
@@ -271,12 +384,30 @@ function lengkapiUsulan(usulan) {
     opdTujuanNama: usulan.opdTujuan ? getNamaOpd(usulan.opdTujuan) : null,
     asalLabel: ASAL_USULAN[usulan.asal] ?? usulan.asal ?? '—',
     statusLabel: labelStatusUsulan(usulan.status),
+    rekomendasiOpd: usulan.rekomendasiOpd ?? '',
+    rekomendasiOpdLabel: usulan.rekomendasiOpd
+      ? labelRekomendasiOpd(usulan.rekomendasiOpd)
+      : '',
+    alasanRekomendasi: usulan.alasanRekomendasi ?? '',
+    tanggalDiteruskan: usulan.tanggalDiteruskan ?? null,
+    tanggapanOpd: usulan.tanggapanOpd ?? null,
+    tanggapanAkhir: usulan.tanggapanAkhir ?? null,
+    ditutup: statusUsulanFinal(usulan.status),
     bisaDiubah: usulan.asal === 'opd' && usulan.status === 'baru',
     riwayat: (usulan.riwayat ?? []).map((entri) => ({
       ...entri,
       statusLabel: labelStatusUsulan(entri.status),
     })),
   }
+}
+
+// Versi untuk Operator OPD: kontak dan id pembuat (email) pengusul tidak
+// pernah dikirim ke tampilan OPD. Penjagaan ini wajib juga di backend asli.
+function lengkapiUsulanUntukOpd(usulan) {
+  const hasil = lengkapiUsulan(usulan)
+  delete hasil.kontak
+  delete hasil.pembuatId
+  return hasil
 }
 
 // ---------------------------------------------------------------------------
@@ -361,45 +492,50 @@ export async function kirimUsulan({
 }
 
 /**
- * Cek status usulan untuk tamu. Hanya usulan yang cocok dengan kode DAN
- * kontak yang sama yang dikembalikan. Tidak mengembalikan data pengusul lain,
- * tidak membuka daftar usulan, dan tidak mengembalikan kontak atau surat.
+ * Cek status usulan untuk tamu memakai KODE USULAN + NAMA PENGUSUL.
+ * Nama tidak peka huruf besar-kecil dan mengabaikan spasi berlebih.
+ * Hanya mengembalikan kode, tanggal, status, dan tanggapan akhir Balitbang.
+ * Isi usulan, permasalahan, kontak, berkas, dan tanggapan OPD tidak pernah
+ * dikembalikan ke tamu.
  */
-export async function cekStatusUsulan({ kode, kontak } = {}) {
+export async function cekStatusUsulan({ kode, nama } = {}) {
   await tunda()
+
+  // Backend asli WAJIB membatasi percobaan ini per alamat IP di server.
+  periksaKunciCek()
+
   const kodeBersih = String(kode ?? '').trim().toUpperCase()
-  const kontakBersih = keHurufKecil(kontak)
+  const namaBersih = normalisasiNama(nama)
 
   if (!kodeBersih) throw new Error('Kode usulan wajib diisi.')
-  if (!kontakBersih) throw new Error('Email atau kontak wajib diisi.')
+  if (!namaBersih) throw new Error('Nama pengusul wajib diisi.')
 
   const usulan = USULAN_CONTOH.find(
     (item) =>
       String(item.kode ?? '').toUpperCase() === kodeBersih &&
-      keHurufKecil(item.kontak) === kontakBersih,
+      normalisasiNama(item.nama) === namaBersih,
   )
   if (!usulan) {
-    throw new Error(
-      'Kode usulan atau kontak tidak cocok. Periksa kembali data yang Anda masukkan.',
-    )
+    // Pesan sama untuk kode salah maupun nama salah.
+    throw new Error(catatPercobaanSalahCek())
   }
 
-  const sektor = SEKTOR_CONTOH.find((item) => item.kunci === usulan.sektor)
+  resetPercobaanCek()
+
+  const akhir = usulan.tanggapanAkhir
   return {
     kode: usulan.kode,
-    ringkasan: buatRingkasan(usulan.usulan, 160),
-    sektorNama: sektor?.nama ?? null,
-    opdTujuanNama: usulan.opdTujuan ? getNamaOpd(usulan.opdTujuan) : null,
-    status: usulan.status,
     tanggalKirim: usulan.tanggalKirim,
-    tanggalDiperbarui: usulan.tanggalDiperbarui,
-    riwayat: (usulan.riwayat ?? [])
-      .filter((entri) => entri.status !== 'baru' || entri.catatan)
-      .map((entri) => ({
-        status: entri.status,
-        catatan: entri.catatan ?? '',
-        waktu: entri.waktu,
-      })),
+    status: usulan.status,
+    statusLabel: labelStatusUsulan(usulan.status),
+    tanggapanAkhir: akhir
+      ? {
+          teks: String(akhir.teks ?? ''),
+          status: akhir.status ?? usulan.status,
+          statusLabel: labelStatusUsulan(akhir.status ?? usulan.status),
+          waktu: akhir.waktu ?? null,
+        }
+      : null,
   }
 }
 
@@ -417,7 +553,7 @@ export async function daftarUsulanOpd({ pengguna } = {}) {
   return USULAN_CONTOH.filter(
     (item) => item.asal === 'opd' && item.opdPengusul === akun.kunciOpd,
   )
-    .map(lengkapiUsulan)
+    .map(lengkapiUsulanUntukOpd)
     .sort((a, b) => new Date(b.tanggalKirim) - new Date(a.tanggalKirim))
 }
 
@@ -434,7 +570,7 @@ export async function detailUsulanOpd(id, { pengguna } = {}) {
       item.asal === 'opd' &&
       item.opdPengusul === akun.kunciOpd,
   )
-  return usulan ? lengkapiUsulan(usulan) : null
+  return usulan ? lengkapiUsulanUntukOpd(usulan) : null
 }
 
 /**
@@ -571,6 +707,151 @@ export async function batalkanUsulanOpd(id, { pengguna } = {}) {
   return { kode: usulan.kode }
 }
 
+/**
+ * Daftar usulan yang diteruskan Admin kepada OPD pengguna.
+ * Hanya usulan dengan OPD tujuan sama dengan OPD pengguna yang dikembalikan.
+ * Kontak pengusul tidak disertakan.
+ */
+export async function daftarUsulanDiteruskanOpd({ pengguna } = {}) {
+  await tunda()
+  const akun = pastikanOperatorOpd(pengguna, 'Usulan Diteruskan')
+  return USULAN_CONTOH.filter(
+    (item) =>
+      item.opdTujuan === akun.kunciOpd && item.status !== 'baru' && item.status !== 'ditinjau',
+  )
+    .sort((a, b) => {
+      const aDiteruskan = new Date(a.tanggalDiteruskan ?? a.tanggalDiperbarui ?? a.tanggalKirim).getTime()
+      const bDiteruskan = new Date(b.tanggalDiteruskan ?? b.tanggalDiperbarui ?? b.tanggalKirim).getTime()
+      return bDiteruskan - aDiteruskan
+    })
+    .map((usulan) => {
+      const hasil = lengkapiUsulanUntukOpd(usulan)
+      hasil.catatanPenerusan = ambilCatatanPenerusanTerakhir(usulan)
+      return hasil
+    })
+}
+
+function ambilRiwayatPenerusan(usulan) {
+  return (usulan.riwayat ?? [])
+    .filter((entri) => entri.status === 'diteruskan' && entri.catatan)
+    .map((entri) => ({
+      catatan: entri.catatan,
+      waktu: entri.waktu,
+      oleh: entri.oleh ?? 'Admin Balitbang',
+    }))
+}
+
+function ambilCatatanPenerusanTerakhir(usulan) {
+  const daftar = ambilRiwayatPenerusan(usulan)
+  return daftar.length > 0 ? daftar[daftar.length - 1] : null
+}
+
+/**
+ * Detail usulan yang diteruskan kepada OPD pengguna.
+ * Mengembalikan null bila usulan tidak ditujukan ke OPD pengguna.
+ * Data yang dikembalikan tidak berisi kontak pengusul.
+ */
+export async function detailUsulanDiteruskanOpd(id, { pengguna } = {}) {
+  await tunda()
+  const akun = pastikanOperatorOpd(pengguna, 'Usulan Diteruskan')
+  const usulan = USULAN_CONTOH.find(
+    (item) => item.id === id && item.opdTujuan === akun.kunciOpd,
+  )
+  if (!usulan) return null
+  const hasil = lengkapiUsulanUntukOpd(usulan)
+  delete hasil.riwayat
+  hasil.bisaDitanggapi = !statusUsulanFinal(usulan.status)
+  hasil.riwayatPenerusan = ambilRiwayatPenerusan(usulan)
+  hasil.catatanPenerusan = ambilCatatanPenerusanTerakhir(usulan)
+  return hasil
+}
+
+/**
+ * Operator OPD memberi atau mengubah tanggapan usulan yang diteruskan
+ * kepada OPD-nya. Dapat diubah selama Admin belum menutup usulan.
+ * Status berubah menjadi Ditanggapi OPD; riwayat dan activity_logs dicatat.
+ */
+export async function tanggapiUsulanOpd(
+  id,
+  { teks, rekomendasi = '', alasan = '' } = {},
+  { pengguna } = {},
+) {
+  await tunda()
+  const akun = pastikanOperatorOpd(pengguna, 'Usulan Diteruskan')
+  const usulan = USULAN_CONTOH.find(
+    (item) => item.id === id && item.opdTujuan === akun.kunciOpd,
+  )
+  if (!usulan) {
+    throw new Error('Usulan tidak ditemukan atau bukan ditujukan ke OPD Anda.')
+  }
+  if (statusUsulanFinal(usulan.status)) {
+    throw new Error('Usulan sudah ditutup oleh Admin Balitbang dan tidak dapat ditanggapi lagi.')
+  }
+
+  const teksBersih = String(teks ?? '').trim()
+  if (!teksBersih) throw new Error('Teks tanggapan wajib diisi.')
+  if (teksBersih.length > BATAS_PERMASALAHAN) {
+    throw new Error(`Teks tanggapan maksimal ${BATAS_PERMASALAHAN} karakter.`)
+  }
+
+  const rekomendasiBersih = String(rekomendasi ?? '').trim()
+  if (!rekomendasiBersih || !REKOMENDASI_OPD[rekomendasiBersih]) {
+    throw new Error('Rekomendasi wajib dipilih.')
+  }
+
+  const alasanBersih = String(alasan ?? '').trim()
+  if (rekomendasiBersih === REKOMENDASI_WAJIB_ALASAN && !alasanBersih) {
+    throw new Error('Alasan wajib diisi bila memilih Tidak Dapat Ditindaklanjuti.')
+  }
+  if (alasanBersih.length > BATAS_PERMASALAHAN) {
+    throw new Error(`Alasan maksimal ${BATAS_PERMASALAHAN} karakter.`)
+  }
+
+  const statusLama = usulan.status
+  const waktu = new Date().toISOString()
+  usulan.status = 'ditanggapi_opd'
+  usulan.rekomendasiOpd = rekomendasiBersih
+  usulan.alasanRekomendasi = alasanBersih
+  usulan.tanggapanOpd = {
+    teks: teksBersih,
+    rekomendasi: rekomendasiBersih,
+    rekomendasiLabel: labelRekomendasiOpd(rekomendasiBersih),
+    alasan: alasanBersih,
+    waktu,
+    oleh: akun.aktor,
+    olehId: akun.aktorId,
+  }
+  usulan.tanggalDiperbarui = waktu
+  usulan.riwayat = usulan.riwayat ?? []
+  usulan.riwayat.push({
+    status: 'ditanggapi_opd',
+    catatan: teksBersih,
+    rekomendasi: rekomendasiBersih,
+    alasan: alasanBersih,
+    waktu,
+    oleh: akun.aktor,
+    olehId: akun.aktorId,
+    sumber: 'opd',
+  })
+
+  catatAktivitasContoh({
+    aktor: akun.aktor,
+    aktorId: akun.aktorId,
+    peran: 'opd',
+    aksi: 'tanggapi_usulan_opd',
+    dokumenId: null,
+    jenisEntitas: 'usulan',
+    entitasId: usulan.id,
+    keterangan:
+      `Operator OPD ${akun.namaOpd} memberi tanggapan usulan ${usulan.kode} ` +
+      `dengan rekomendasi "${labelRekomendasiOpd(rekomendasiBersih)}"` +
+      ` (status: ${labelStatusUsulan(statusLama)} -> ${labelStatusUsulan('ditanggapi_opd')}).`,
+  })
+
+  simpanDataContoh()
+  return lengkapiUsulanUntukOpd(usulan)
+}
+
 // ---------------------------------------------------------------------------
 // Sisi Admin Balitbang dan Super Admin
 // ---------------------------------------------------------------------------
@@ -705,13 +986,29 @@ export async function unduhSuratUsulan(id, { pengguna } = {}) {
   return { ...salin(usulan.surat), kode: usulan.kode }
 }
 
+function validasiCatatanAdmin(catatan, label = 'Catatan') {
+  const bersih = String(catatan ?? '').trim()
+  if (!bersih) throw new Error(`${label} wajib diisi.`)
+  if (bersih.length < 5) throw new Error(`${label} minimal 5 karakter.`)
+  if (bersih.length > BATAS_PERMASALAHAN) {
+    throw new Error(`${label} maksimal ${BATAS_PERMASALAHAN} karakter.`)
+  }
+  return bersih
+}
+
+function pastikanUsulanBelumDitutup(usulan) {
+  if (statusUsulanFinal(usulan.status)) {
+    throw new Error('Usulan sudah ditutup dan tidak dapat diubah lagi.')
+  }
+}
+
 /**
- * Mengubah status usulan disertai catatan tanggapan yang terlihat pengusul.
- * Bila status Diteruskan ke OPD, OPD tujuan wajib dipilih.
+ * Admin meneruskan usulan ke OPD tujuan atau mengganti OPD tujuan.
+ * Catatan penerusan wajib dan dicatat di riwayat.
  */
-export async function tanggapiUsulan(
+export async function teruskanUsulan(
   id,
-  { status, catatan, opdTujuan = '' } = {},
+  { opdTujuan = '', catatan = '' } = {},
   { pengguna } = {},
 ) {
   await tunda()
@@ -719,66 +1016,186 @@ export async function tanggapiUsulan(
 
   const usulan = USULAN_CONTOH.find((item) => item.id === id)
   if (!usulan) throw new Error('Usulan tidak ditemukan.')
+  pastikanUsulanBelumDitutup(usulan)
 
-  if (!status || !STATUS_USULAN[status]) {
-    throw new Error('Status usulan tidak valid.')
-  }
-
-  const catatanBersih = String(catatan ?? '').trim()
-  if (!catatanBersih) {
-    throw new Error('Catatan tanggapan wajib diisi karena akan terlihat oleh pengusul.')
-  }
-  if (catatanBersih.length < 5) {
-    throw new Error('Catatan tanggapan minimal 5 karakter.')
-  }
-  if (catatanBersih.length > BATAS_PERMASALAHAN) {
-    throw new Error(`Catatan tanggapan maksimal ${BATAS_PERMASALAHAN} karakter.`)
+  const opdBersih = String(opdTujuan ?? '').trim()
+  if (!opdBersih) throw new Error('OPD tujuan wajib dipilih untuk meneruskan usulan.')
+  const opdMaster = OPD_CONTOH.find((item) => item.kunci === opdBersih)
+  if (!opdMaster || opdMaster.aktif === false) {
+    throw new Error('OPD tujuan tidak tersedia.')
   }
 
-  let opdBersih = ''
-  if (status === 'diteruskan') {
-    opdBersih = String(opdTujuan ?? '').trim()
-    if (!opdBersih) throw new Error('OPD tujuan wajib dipilih untuk meneruskan usulan.')
-    const opdMaster = OPD_CONTOH.find((item) => item.kunci === opdBersih)
-    if (!opdMaster || opdMaster.aktif === false) {
-      throw new Error('OPD tujuan tidak tersedia.')
-    }
+  const catatanBersih = validasiCatatanAdmin(catatan, 'Catatan penerusan')
+
+  const opdLama = usulan.opdTujuan ?? ''
+  const namaOpdBaru = getNamaOpd(opdBersih)
+  const namaOpdLama = opdLama ? getNamaOpd(opdLama) : ''
+  const gantiOpd = Boolean(opdLama) && opdLama !== opdBersih
+  const statusLama = usulan.status
+  const { aktor, aktorId, peran } = aktorPengguna(pengguna)
+  const waktu = new Date().toISOString()
+
+  usulan.status = 'diteruskan'
+  usulan.opdTujuan = opdBersih
+  usulan.tanggalDiteruskan = waktu
+  if (opdLama !== opdBersih) {
+    // Tanggapan dari OPD tujuan lama tidak berlaku untuk OPD tujuan baru.
+    usulan.rekomendasiOpd = ''
+    usulan.alasanRekomendasi = ''
+    usulan.tanggapanOpd = null
+  }
+  usulan.tanggalDiperbarui = waktu
+  usulan.riwayat = usulan.riwayat ?? []
+  usulan.riwayat.push({
+    status: 'diteruskan',
+    catatan: catatanBersih,
+    opdTujuan: opdBersih,
+    opdTujuanSebelumnya: gantiOpd ? opdLama : undefined,
+    waktu,
+    oleh: aktor,
+    olehId: aktorId,
+  })
+
+  catatAktivitasContoh({
+    aktor,
+    aktorId,
+    peran,
+    aksi: 'teruskan_usulan',
+    dokumenId: null,
+    jenisEntitas: 'usulan',
+    entitasId: usulan.id,
+    keterangan:
+      `Usulan ${usulan.kode} diteruskan ke ${namaOpdBaru}` +
+      (gantiOpd ? ` (diganti dari ${namaOpdLama})` : '') +
+      ` dari status "${labelStatusUsulan(statusLama)}". Catatan penerusan: ${catatanBersih}`,
+  })
+
+  simpanDataContoh()
+  return lengkapiUsulan(usulan)
+}
+
+/**
+ * Admin meminta tanggapan ulang atau informasi tambahan dari OPD tujuan.
+ * Status kembali ke Diteruskan ke OPD dengan catatan baru di riwayat.
+ */
+export async function mintaTanggapanUlang(
+  id,
+  { catatan = '' } = {},
+  { pengguna } = {},
+) {
+  await tunda()
+  pastikanAdminAlur(pengguna, 'Usulan Masuk')
+
+  const usulan = USULAN_CONTOH.find((item) => item.id === id)
+  if (!usulan) throw new Error('Usulan tidak ditemukan.')
+  pastikanUsulanBelumDitutup(usulan)
+  if (!usulan.opdTujuan) {
+    throw new Error('Usulan belum diteruskan ke OPD mana pun.')
+  }
+
+  const catatanBersih = validasiCatatanAdmin(catatan, 'Catatan permintaan tanggapan')
+  const statusLama = usulan.status
+  const { aktor, aktorId, peran } = aktorPengguna(pengguna)
+  const waktu = new Date().toISOString()
+
+  usulan.status = 'diteruskan'
+  usulan.tanggalDiperbarui = waktu
+  usulan.riwayat = usulan.riwayat ?? []
+  usulan.riwayat.push({
+    status: 'diteruskan',
+    catatan: catatanBersih,
+    opdTujuan: usulan.opdTujuan,
+    permintaanUlang: true,
+    waktu,
+    oleh: aktor,
+    olehId: aktorId,
+  })
+
+  catatAktivitasContoh({
+    aktor,
+    aktorId,
+    peran,
+    aksi: 'minta_tanggapan_ulang',
+    dokumenId: null,
+    jenisEntitas: 'usulan',
+    entitasId: usulan.id,
+    keterangan:
+      `Admin meminta tanggapan ulang untuk usulan ${usulan.kode} kepada ` +
+      `${getNamaOpd(usulan.opdTujuan)} (status "${labelStatusUsulan(statusLama)}" ` +
+      `kembali ke "${labelStatusUsulan('diteruskan')}"). Catatan: ${catatanBersih}`,
+  })
+
+  simpanDataContoh()
+  return lengkapiUsulan(usulan)
+}
+
+/**
+ * Admin menutup usulan dengan status akhir dan tanggapan akhir yang terlihat
+ * oleh pengusul. Tanggapan OPD tidak otomatis terlihat oleh tamu.
+ */
+export async function tutupUsulan(
+  id,
+  { status = '', tanggapanAkhir = '' } = {},
+  { pengguna } = {},
+) {
+  await tunda()
+  pastikanAdminAlur(pengguna, 'Usulan Masuk')
+
+  const usulan = USULAN_CONTOH.find((item) => item.id === id)
+  if (!usulan) throw new Error('Usulan tidak ditemukan.')
+  pastikanUsulanBelumDitutup(usulan)
+
+  const statusBersih = String(status ?? '').trim()
+  if (!STATUS_AKHIR_USULAN.includes(statusBersih)) {
+    throw new Error('Status akhir harus Diterima atau Tidak Dapat Ditindaklanjuti.')
+  }
+
+  const teksBersih = String(tanggapanAkhir ?? '').trim()
+  if (!teksBersih) {
+    throw new Error('Tanggapan akhir wajib diisi karena akan terlihat oleh pengusul.')
+  }
+  if (teksBersih.length < 5) {
+    throw new Error('Tanggapan akhir minimal 5 karakter.')
+  }
+  if (teksBersih.length > BATAS_PERMASALAHAN) {
+    throw new Error(`Tanggapan akhir maksimal ${BATAS_PERMASALAHAN} karakter.`)
   }
 
   const statusLama = usulan.status
   const { aktor, aktorId, peran } = aktorPengguna(pengguna)
   const waktu = new Date().toISOString()
 
-  usulan.status = status
-  if (status === 'diteruskan') {
-    usulan.opdTujuan = opdBersih
+  usulan.status = statusBersih
+  usulan.tanggapanAkhir = {
+    teks: teksBersih,
+    status: statusBersih,
+    statusLabel: labelStatusUsulan(statusBersih),
+    waktu,
+    oleh: aktor,
+    olehId: aktorId,
   }
   usulan.tanggalDiperbarui = waktu
   usulan.riwayat = usulan.riwayat ?? []
   usulan.riwayat.push({
-    status,
-    catatan: catatanBersih,
+    status: statusBersih,
+    catatan: teksBersih,
     waktu,
     oleh: aktor,
     olehId: aktorId,
+    sumber: 'admin',
   })
-
-  const namaOpd = opdBersih ? getNamaOpd(opdBersih) : ''
-  const keterangan =
-    `Mengubah status usulan ${usulan.kode} dari "${labelStatusUsulan(statusLama)}" ` +
-    `menjadi "${labelStatusUsulan(status)}"` +
-    (namaOpd ? ` (diteruskan ke ${namaOpd})` : '') +
-    `. Catatan tanggapan: ${catatanBersih}`
 
   catatAktivitasContoh({
     aktor,
     aktorId,
     peran,
-    aksi: 'tanggapi_usulan',
+    aksi: 'tutup_usulan',
     dokumenId: null,
     jenisEntitas: 'usulan',
     entitasId: usulan.id,
-    keterangan,
+    keterangan:
+      `Usulan ${usulan.kode} ditutup dari status "${labelStatusUsulan(statusLama)}" ` +
+      `menjadi "${labelStatusUsulan(statusBersih)}". Tanggapan akhir: ${teksBersih}`,
   })
 
   simpanDataContoh()

@@ -349,6 +349,14 @@ export const MENU_PER_PERAN = {
           ikon: Lightbulb,
           keterangan: 'Ajukan usulan kajian dan lihat statusnya.',
         },
+        {
+          id: 'usulan-diteruskan',
+          label: 'Usulan Diteruskan',
+          path: '/opd/usulan-diteruskan',
+          awalan: '/opd/usulan-diteruskan/',
+          ikon: Inbox,
+          keterangan: 'Usulan dari masyarakat yang diteruskan kepada OPD Anda.',
+        },
       ],
     },
     {
