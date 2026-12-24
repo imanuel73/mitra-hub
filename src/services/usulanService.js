@@ -32,6 +32,7 @@ import {
 } from '../constants/statusUsulan.js'
 import { keHurufKecil, salin, tunda, buatHalaman } from './pembantu.js'
 import { simpanDataContoh } from './penyimpananContoh.js'
+import { simpanBerkas } from './penyimpananBerkas.js'
 import { getNamaOpd, cariPenggunaMaster } from './dataMaster.js'
 import { aktorPengguna, pastikanAdminAlur } from './penjagaAdmin.js'
 import { ambilPengaturan } from './pengaturanService.js'
@@ -247,9 +248,37 @@ function normalisasiSurat(surat, pengaturan) {
   if (ukuran > batas * 1024 * 1024) {
     throw new Error(`Ukuran surat melebihi batas ${batas} MB.`)
   }
-  // Hanya metadata yang disimpan di mock; berkas asli wajib disimpan backend
-  // di penyimpanan aman dengan unduhan terotorisasi.
+  // Hanya metadata yang disimpan di dokumen usulan; berkas asli disimpan
+  // di IndexedDB (file_id) oleh siapkanSurat. Backend asli wajib menyimpan
+  // berkas di penyimpanan aman dengan unduhan terotorisasi.
   return { nama, ukuran, tipe: 'application/pdf' }
+}
+
+function ambilBlobSurat(surat) {
+  if (!surat || typeof Blob === 'undefined') return null
+  if (surat instanceof Blob) return surat
+  if (surat.berkas instanceof Blob) return surat.berkas
+  return null
+}
+
+/**
+ * Menyimpan berkas surat pimpinan (bila dikirim sebagai File/Blob) ke
+ * IndexedDB dan menambahkan file_id pada metadata surat. Backend asli WAJIB
+ * memakai penyimpanan aman, bukan penyimpanan peramban.
+ */
+async function siapkanSurat(surat, pengaturan) {
+  const meta = normalisasiSurat(surat, pengaturan)
+  if (!meta) return null
+  const blob = ambilBlobSurat(surat)
+  if (blob) {
+    const file_id = await simpanBerkas(blob, {
+      nama: meta.nama,
+      tipe: meta.tipe,
+    })
+    return { ...meta, ukuran: Number(blob.size) || meta.ukuran, file_id }
+  }
+  const fileId = surat?.file_id ?? surat?.fileId ?? null
+  return fileId ? { ...meta, file_id: fileId } : meta
 }
 
 function validasiIsianTeks({ usulan, permasalahan, sektor, setujuPrivasi }) {
@@ -450,7 +479,7 @@ export async function kirimUsulan({
   const instansiHasil = resolveInstansiTamu(instansi, instansiLain)
   const data = validasiIsianTeks({ usulan, permasalahan, sektor, setujuPrivasi })
   const pengaturan = await ambilPengaturan()
-  const suratBersih = normalisasiSurat(surat, pengaturan)
+  const suratBersih = await siapkanSurat(surat, pengaturan)
 
   // Batas jumlah kiriman dalam waktu singkat.
   const waktuKirim = periksaBatasKirim()
@@ -585,7 +614,7 @@ export async function kirimUsulanOpd(data = {}, { pengguna } = {}) {
   }
   const isian = validasiIsianTeks(data)
   const pengaturan = await ambilPengaturan()
-  const suratBersih = normalisasiSurat(data.surat, pengaturan)
+  const suratBersih = await siapkanSurat(data.surat, pengaturan)
 
   const sekarang = new Date()
   const kode = buatKodeUsulan(sekarang.getFullYear())
@@ -641,7 +670,7 @@ export async function ubahUsulanOpd(id, data = {}, { pengguna } = {}) {
 
   const isian = validasiIsianTeks(data)
   const pengaturan = await ambilPengaturan()
-  const suratBersih = normalisasiSurat(data.surat, pengaturan)
+  const suratBersih = await siapkanSurat(data.surat, pengaturan)
 
   usulan.usulan = isian.usulanBersih
   usulan.permasalahan = isian.permasalahanBersih

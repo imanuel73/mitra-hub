@@ -13,7 +13,7 @@ import {
 } from 'lucide-react'
 import LayoutPublik from '../components/layout/LayoutPublik'
 import AccessBadge from '../components/ui/AccessBadge'
-import Button from '../components/ui/Button'
+import AksiBerkas from '../components/ui/AksiBerkas'
 import PesanKosong from '../components/ui/PesanKosong'
 import useMuatData from '../hooks/useMuatData'
 import { useAuth } from '../context/AuthContext'
@@ -22,6 +22,7 @@ import { ambilSektor } from '../constants/sektor'
 import { ambilTingkatAkses } from '../constants/tingkatAkses'
 import { formatTanggal } from '../utils/tanggal'
 import { detailRepositoryDokumen } from '../services/dokumenService'
+import { izinBerkasDokumen } from '../services/berkasService'
 
 function BarisMeta({ label, children }) {
   return (
@@ -44,13 +45,12 @@ export default function DetailRepository() {
     [id, pengguna?.peran, pengguna?.opd, pengguna?.email],
   )
 
-  const akses = dokumen?.akses
+  const izinPratinjau = dokumen
+    ? izinBerkasDokumen(dokumen, pengguna ?? null, 'pratinjau')
+    : { boleh: false, alasan: '' }
 
-  const unduh = () => {
-    if (!dokumen || !akses?.bolehUnduh) return
-    setNotifikasi(
-      `Hak unduh tersedia untuk "${dokumen.judul}". Berkas contoh belum tersedia di tahap prototipe.`,
-    )
+  const pesanBerkas = (pesan) => {
+    setNotifikasi(pesan?.teks ?? '')
   }
 
   if (memuat) {
@@ -211,12 +211,12 @@ export default function DetailRepository() {
             </div>
           )}
 
-          {!akses.bolehPratinjau ? (
+          {!izinPratinjau.boleh ? (
             <div className="mt-4 flex items-start gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 p-4">
               <Lock className="mt-0.5 size-4 shrink-0 text-amber-700 dark:text-amber-300" strokeWidth={1.75} aria-hidden="true" />
               <div className="text-xs leading-relaxed text-amber-700 dark:text-amber-300">
                 <p className="text-sm font-bold">
-                  {akses.pesanFile || 'File memerlukan izin'}
+                  {izinPratinjau.alasan || 'File memerlukan izin'}
                 </p>
                 <p className="mt-1">
                   Metadata di atas tetap dapat dilihat, tetapi isi file tidak
@@ -237,27 +237,17 @@ export default function DetailRepository() {
             </div>
           ) : (
             <>
-              <div className="mt-4 rounded-xl border border-dashed border-line bg-app p-6 text-center">
-                <span className="mx-auto grid size-12 place-items-center rounded-2xl bg-accent/10 text-accent">
-                  <FileText className="size-5" strokeWidth={1.5} aria-hidden="true" />
-                </span>
-                <p className="mt-3 text-sm font-bold text-ink">Pratinjau dokumen</p>
-                <p className="mx-auto mt-1 max-w-md text-xs leading-relaxed text-ink-muted">
-                  Pratinjau PDF tampil di sini saat backend tersedia. Data contoh
-                  hanya menyimpan metadata.
-                </p>
-                <div className="mt-4 flex flex-wrap justify-center gap-2">
-                  {akses.bolehUnduh ? (
-                    <Button Ikon={Download} onClick={unduh}>
-                      Unduh dokumen
-                    </Button>
-                  ) : (
-                    <span className="text-xs text-ink-muted">
-                      {akses.pesanFile ||
-                        'File tidak dapat diunduh sesuai izin pemilik.'}
-                    </span>
-                  )}
-                </div>
+              <div className="mt-4 rounded-xl border border-dashed border-line bg-app p-4 sm:p-6">
+                <AksiBerkas
+                  jenis="dokumen"
+                  sumber={dokumen}
+                  pengguna={pengguna ?? null}
+                  labelPratinjau="Pratinjau dokumen"
+                  labelUnduh="Unduh dokumen"
+                  tampilkanInfo
+                  tampilkanKeterangan
+                  onPesan={pesanBerkas}
+                />
               </div>
               <p className="mt-3 text-xs text-ink-muted">
                 Catatan verifikasi internal dan riwayat internal tidak ditampilkan

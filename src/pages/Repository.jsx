@@ -6,13 +6,13 @@ import {
   Download,
   FileSearch,
   FileText,
-  Lock,
   MapPin,
   Search,
   X,
 } from 'lucide-react'
 import LayoutPublik from '../components/layout/LayoutPublik'
 import AccessBadge from '../components/ui/AccessBadge'
+import AksiBerkas from '../components/ui/AksiBerkas'
 import Button from '../components/ui/Button'
 import KotakPencarian from '../components/ui/KotakPencarian'
 import Paginasi from '../components/ui/Paginasi'
@@ -37,10 +37,9 @@ const OPSI_URUTAN = [
 
 // Kartu satu hasil repository. Didefinisikan di luar komponen halaman agar
 // identitasnya stabil dan fokus kolom pencarian tidak terganggu.
-function KartuDokumen({ dokumen, onUnduh }) {
+function KartuDokumen({ dokumen, pengguna, onPesan }) {
   const jenis = ambilJenisDokumen(dokumen.jenis)
   const sektor = ambilSektor(dokumen.sektor)
-  const akses = dokumen.akses ?? {}
   const alamatDetail = `/repository/${dokumen.id}`
 
   return (
@@ -98,13 +97,6 @@ function KartuDokumen({ dokumen, onUnduh }) {
         </ul>
       )}
 
-      {!akses.bolehPratinjau && (
-        <p className="mt-3 inline-flex items-center gap-1.5 rounded-xl bg-amber-500/10 px-3 py-2 text-xs font-semibold text-amber-700 dark:text-amber-300">
-          <Lock className="size-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-          {akses.pesanFile || 'File memerlukan izin'}
-        </p>
-      )}
-
       <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-line pt-4">
         <Link
           to={alamatDetail}
@@ -113,17 +105,15 @@ function KartuDokumen({ dokumen, onUnduh }) {
           Detail
           <ArrowRight className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
         </Link>
-        {akses.bolehUnduh && (
-          <Button
-            varian="utama"
-            ukuran="kecil"
-            Ikon={Download}
-            onClick={() => onUnduh(dokumen)}
-            aria-label={`Unduh ${dokumen.judul}`}
-          >
-            Unduh
-          </Button>
-        )}
+        <AksiBerkas
+          jenis="dokumen"
+          sumber={dokumen}
+          pengguna={pengguna}
+          ukuran="kecil"
+          tampilkanInfo
+          tampilkanKeterangan
+          onPesan={onPesan}
+        />
       </div>
     </article>
   )
@@ -216,10 +206,8 @@ export default function Repository() {
     setHalaman(1)
   }
 
-  const unduh = (dokumen) => {
-    setNotifikasi(
-      `Hak unduh tersedia untuk "${dokumen.judul}". Berkas contoh belum tersedia di tahap prototipe.`,
-    )
+  const pesanBerkas = (pesan) => {
+    setNotifikasi(pesan?.teks ?? '')
   }
 
   // Filter aktif yang bisa dihapus satu per satu.
@@ -467,7 +455,8 @@ export default function Repository() {
                   <KartuDokumen
                     key={dokumen.id}
                     dokumen={dokumen}
-                    onUnduh={unduh}
+                    pengguna={pengguna ?? null}
+                    onPesan={pesanBerkas}
                   />
                 ))}
               </div>

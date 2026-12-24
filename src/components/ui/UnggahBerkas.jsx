@@ -96,7 +96,7 @@ export default function UnggahBerkas({
             Tarik berkas ke sini atau klik untuk memilih
           </span>
           <span className="mt-1 text-xs text-ink-muted">
-            Berkas tidak diunggah selama tahap prototipe.
+            Berkas disimpan di peramban untuk pengembangan (belum dikirim ke server).
           </span>
           <input
             ref={inputRef}

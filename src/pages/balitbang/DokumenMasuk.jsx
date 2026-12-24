@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { CheckCircle2, Download, Eye, Inbox, UserPlus } from 'lucide-react'
+import { CheckCircle2, Eye, Inbox, UserPlus } from 'lucide-react'
 import PageHeader from '../../components/layout/PageHeader'
+import AksiBerkas from '../../components/ui/AksiBerkas'
 import Button from '../../components/ui/Button'
 import KotakPencarian from '../../components/ui/KotakPencarian'
 import Modal from '../../components/ui/Modal'
@@ -19,7 +20,6 @@ import { daftarOpd } from '../../services/opdService'
 import { daftarPengguna } from '../../services/penggunaService'
 import { tugaskanVerifikator } from '../../services/verifikasiService'
 import { formatTanggal } from '../../utils/tanggal'
-import { cekUnduhDokumen } from '../../utils/aksesDokumen'
 
 const PER_HALAMAN = 8
 
@@ -86,15 +86,6 @@ export default function DokumenMasuk() {
     setJenis('')
     setTahunFilter('')
     setHalaman(1)
-  }
-
-  const unduh = (baris) => {
-    const { boleh, alasan } = cekUnduhDokumen(baris)
-    setNotifikasi(
-      boleh
-        ? 'Hak unduh tersedia untuk dokumen ini. Berkas contoh belum tersedia di tahap prototipe.'
-        : alasan,
-    )
   }
 
   const bukaTugaskan = (baris) => {
@@ -182,43 +173,37 @@ export default function DokumenMasuk() {
       label: 'Aksi',
       bisaUrut: false,
       rataKanan: true,
-      render: (baris) => {
-        const { boleh, alasan } = cekUnduhDokumen(baris)
-        return (
-          <span className="inline-flex justify-end gap-1">
-            <Button
-              varian="halus"
-              ukuran="kecil"
-              Ikon={Eye}
-              onClick={() => navigate(`/balitbang/dokumen/${baris.id}`)}
-              aria-label={`Lihat detail ${baris.judul}`}
-            >
-              Detail
-            </Button>
-            <Button
-              varian="kedua"
-              ukuran="kecil"
-              Ikon={Download}
-              onClick={() => unduh(baris)}
-              disabled={!boleh}
-              title={boleh ? 'Periksa hak unduh' : alasan}
-              aria-label={`Unduh ${baris.judul}`}
-            >
-              Unduh
-            </Button>
-            <Button
-              varian="halus"
-              ukuran="kecil"
-              Ikon={UserPlus}
-              onClick={() => bukaTugaskan(baris)}
-              aria-label={`Tugaskan verifikator untuk ${baris.judul}`}
-              title="Tugaskan verifikator"
-            >
-              Tugaskan
-            </Button>
-          </span>
-        )
-      },
+      render: (baris) => (
+        <span className="inline-flex flex-wrap justify-end gap-1">
+          <Button
+            varian="halus"
+            ukuran="kecil"
+            Ikon={Eye}
+            onClick={() => navigate(`/balitbang/dokumen/${baris.id}`)}
+            aria-label={`Lihat detail ${baris.judul}`}
+          >
+            Detail
+          </Button>
+          <AksiBerkas
+            jenis="dokumen"
+            sumber={baris}
+            pengguna={pengguna}
+            ukuran="kecil"
+            tampilkanKeterangan
+            onPesan={(pesan) => setNotifikasi(pesan?.teks ?? '')}
+          />
+          <Button
+            varian="halus"
+            ukuran="kecil"
+            Ikon={UserPlus}
+            onClick={() => bukaTugaskan(baris)}
+            aria-label={`Tugaskan verifikator untuk ${baris.judul}`}
+            title="Tugaskan verifikator"
+          >
+            Tugaskan
+          </Button>
+        </span>
+      ),
     },
   ]
 

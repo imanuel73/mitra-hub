@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { CheckCircle2, ExternalLink, Eye } from 'lucide-react'
 import PageHeader from '../../components/layout/PageHeader'
 import AccessBadge from '../../components/ui/AccessBadge'
+import AksiBerkas from '../../components/ui/AksiBerkas'
 import Button from '../../components/ui/Button'
 import KotakPencarian from '../../components/ui/KotakPencarian'
 import Paginasi from '../../components/ui/Paginasi'
@@ -157,6 +158,14 @@ export default function DokumenTerverifikasi() {
             >
               Detail
             </Button>
+            <AksiBerkas
+              jenis="dokumen"
+              sumber={baris}
+              pengguna={pengguna}
+              ukuran="kecil"
+              tampilkanInfo
+              tampilkanKeterangan
+            />
             {tampilDiPublik && (
               <Link
                 to={`/repository/${baris.id}`}

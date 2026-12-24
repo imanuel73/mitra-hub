@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { Archive, ArchiveRestore, CheckCircle2, ExternalLink, Eye, FolderOpen } from 'lucide-react'
 import PageHeader from '../../components/layout/PageHeader'
 import AccessBadge from '../../components/ui/AccessBadge'
+import AksiBerkas from '../../components/ui/AksiBerkas'
 import Button from '../../components/ui/Button'
 import ConfirmModal from '../../components/ui/ConfirmModal'
 import KotakPencarian from '../../components/ui/KotakPencarian'
@@ -294,6 +295,15 @@ export default function RepositoryInternal() {
             >
               Detail
             </Button>
+            <AksiBerkas
+              jenis="dokumen"
+              sumber={baris}
+              pengguna={pengguna}
+              ukuran="kecil"
+              tampilkanInfo
+              tampilkanKeterangan
+              onPesan={(pesan) => setNotifikasi(pesan?.teks ?? '')}
+            />
             <Button
               varian="kedua"
               ukuran="kecil"

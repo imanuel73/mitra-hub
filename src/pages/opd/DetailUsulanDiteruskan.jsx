@@ -9,11 +9,16 @@ import {
   UserRound,
 } from 'lucide-react'
 import PageHeader from '../../components/layout/PageHeader'
+import AksiBerkas from '../../components/ui/AksiBerkas'
 import Notifikasi from '../../components/ui/Notifikasi'
 import PesanKosong from '../../components/ui/PesanKosong'
 import RekomendasiOpdBadge from '../../components/ui/RekomendasiOpdBadge'
 import StatusUsulanBadge from '../../components/ui/StatusUsulanBadge'
 import { ukuranBerkas } from '../../components/ui/UnggahBerkas'
+import {
+  labelFormatBerkas,
+  metadataBerkasSurat,
+} from '../../services/berkasService'
 import FormTanggapanOpd from '../../components/usulan/FormTanggapanOpd'
 import useMuatData from '../../hooks/useMuatData'
 import { useAuth } from '../../context/AuthContext'
@@ -110,6 +115,7 @@ export default function DetailUsulanDiteruskan() {
   }
 
   const riwayatPenerusan = usulan.riwayatPenerusan ?? []
+  const metaSurat = metadataBerkasSurat(usulan)
   const tanggapanAwal = usulan.tanggapanOpd
     ? {
         teks: usulan.tanggapanOpd.teks ?? '',
@@ -174,9 +180,26 @@ export default function DetailUsulanDiteruskan() {
                           {usulan.surat.nama}
                         </p>
                         <p className="text-[11px] text-ink-muted">
-                          {ukuranBerkas(usulan.surat.ukuran)} · PDF · hanya lihat
+                          {ukuranBerkas(metaSurat?.ukuran ?? usulan.surat.ukuran)} ·{' '}
+                          {labelFormatBerkas(metaSurat)}
+                          {metaSurat?.contoh ? ' · berkas contoh' : ''} · hanya lihat
                         </p>
                       </div>
+                      <AksiBerkas
+                        jenis="surat_usulan"
+                        sumber={usulan}
+                        pengguna={pengguna}
+                        ukuran="kecil"
+                        labelPratinjau="Pratinjau surat"
+                        labelUnduh="Unduh surat"
+                        tampilkanKeterangan
+                        onPesan={(pesan) =>
+                          setNotifikasi({
+                            jenis: pesan?.jenis === 'galat' ? 'galat' : 'info',
+                            teks: pesan?.teks ?? '',
+                          })
+                        }
+                      />
                     </div>
                   ) : (
                     <p className="text-sm text-ink-muted">Tidak ada surat pimpinan.</p>

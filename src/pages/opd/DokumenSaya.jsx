@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { CheckCircle2, Eye, RotateCcw, Send, Upload } from 'lucide-react'
 import PageHeader from '../../components/layout/PageHeader'
+import AksiBerkas from '../../components/ui/AksiBerkas'
 import Button from '../../components/ui/Button'
 import KotakPencarian from '../../components/ui/KotakPencarian'
 import Modal from '../../components/ui/Modal'
@@ -155,7 +156,7 @@ export default function DokumenSaya() {
       bisaUrut: false,
       rataKanan: true,
       render: (baris) => (
-        <span className="inline-flex justify-end gap-1">
+        <span className="inline-flex flex-wrap justify-end gap-1">
           <Button
             varian="halus"
             ukuran="kecil"
@@ -165,6 +166,14 @@ export default function DokumenSaya() {
           >
             Detail
           </Button>
+          <AksiBerkas
+            jenis="dokumen"
+            sumber={baris}
+            pengguna={pengguna}
+            ukuran="kecil"
+            tampilkanInfo
+            tampilkanKeterangan
+          />
           {baris.statusVerifikasi === 'draft' && (
             <Button
               varian="kedua"

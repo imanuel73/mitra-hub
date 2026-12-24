@@ -70,6 +70,7 @@ function FormUsulanOpd({
           name: usulanAwal.surat.nama,
           size: usulanAwal.surat.ukuran,
           type: usulanAwal.surat.tipe,
+          file_id: usulanAwal.surat.file_id,
         }
       : null,
   )
@@ -99,13 +100,9 @@ function FormUsulanOpd({
     setGalatUmum('')
     const data = {
       ...nilai,
-      surat: berkas
-        ? {
-            nama: berkas.name,
-            ukuran: berkas.size,
-            tipe: berkas.type || 'application/pdf',
-          }
-        : null,
+      // Kirim berkas asli (File) atau metadata ber-file_id agar service
+      // menyimpan berkas baru ke IndexedDB tanpa menghapus berkas lama.
+      surat: berkas ?? null,
     }
     try {
       const hasil = modeUbah

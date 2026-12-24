@@ -24,6 +24,7 @@ export const AKSI_AKTIVITAS = {
   tanggapi_usulan_opd: { label: 'Tanggapi usulan (OPD)', kelas: 'bg-violet-500/10 text-violet-700' },
   minta_tanggapan_ulang: { label: 'Minta tanggapan ulang', kelas: 'bg-amber-500/10 text-amber-700' },
   tutup_usulan: { label: 'Tutup usulan', kelas: 'bg-emerald-500/10 text-emerald-700' },
+  unduh: { label: 'Unduh berkas', kelas: 'bg-sky-500/10 text-sky-700' },
   ubah: { label: 'Ubah metadata', kelas: 'bg-slate-500/10 text-slate-700' },
   tambah_data: { label: 'Tambah data master', kelas: 'bg-emerald-500/10 text-emerald-700' },
   ubah_data: { label: 'Ubah data master', kelas: 'bg-blue-500/10 text-blue-700' },

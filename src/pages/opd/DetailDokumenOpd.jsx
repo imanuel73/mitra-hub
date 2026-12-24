@@ -9,6 +9,7 @@ import {
   Send,
 } from 'lucide-react'
 import PageHeader from '../../components/layout/PageHeader'
+import AksiBerkas from '../../components/ui/AksiBerkas'
 import Button from '../../components/ui/Button'
 import KotakCentang from '../../components/ui/KotakCentang'
 import PesanKosong from '../../components/ui/PesanKosong'
@@ -35,6 +36,10 @@ import {
   riwayatStatusDokumen,
 } from '../../services/verifikasiService'
 import { formatTanggal, formatWaktu } from '../../utils/tanggal'
+import {
+  labelFormatBerkas,
+  metadataBerkasDokumen,
+} from '../../services/berkasService'
 
 const KELAS_INPUT =
   'w-full rounded-xl border border-line bg-surface px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25 disabled:cursor-not-allowed disabled:bg-surface-muted/50 disabled:text-ink-muted aria-[invalid=true]:border-red-500'
@@ -149,9 +154,8 @@ export default function DetailDokumenOpd() {
     const dataForm = {
       ...nilai,
       kataKunci: nilai.kataKunci,
-      berkas: berkasBaru
-        ? { nama: berkasBaru.name, ukuran: berkasBaru.size, tipe: berkasBaru.type }
-        : undefined,
+      // Kirim berkas asli (File) agar service menyimpannya ke IndexedDB.
+      berkas: berkasBaru ?? undefined,
     }
     return dataForm
   }
@@ -282,7 +286,8 @@ export default function DetailDokumenOpd() {
 
   const status = ambilStatus(dokumen.statusVerifikasi)
   const akses = ambilTingkatAkses(dokumen.tingkatAkses)
-  const namaBerkas = dokumen.berkas?.nama ?? `Dokumen ${dokumen.kode} (berkas contoh)`
+  const metaBerkas = metadataBerkasDokumen(dokumen)
+  const namaBerkas = metaBerkas?.nama ?? `Dokumen ${dokumen.kode}`
   const tujuanKembali = perluPerbaikan
     ? { to: '/opd/perlu-perbaikan', label: 'Kembali ke perlu perbaikan' }
     : { to: '/opd/dokumen-saya', label: 'Kembali ke dokumen saya' }
@@ -592,12 +597,25 @@ export default function DetailDokumenOpd() {
                   Berkas saat ini
                 </p>
                 <p className="mt-1 text-sm font-semibold text-ink">{namaBerkas}</p>
-                {dokumen.berkas?.ukuran !== undefined && (
-                  <p className="text-xs text-ink-muted">
-                    {ukuranBerkas(dokumen.berkas.ukuran)}
-                  </p>
-                )}
+                <p className="text-xs text-ink-muted">
+                  {labelFormatBerkas(metaBerkas)} · {ukuranBerkas(metaBerkas?.ukuran)}
+                  {metaBerkas?.contoh ? ' · berkas contoh' : ''}
+                </p>
               </div>
+
+              <AksiBerkas
+                jenis="dokumen"
+                sumber={dokumen}
+                pengguna={pengguna}
+                ukuran="kecil"
+                tampilkanKeterangan
+                onPesan={(pesan) =>
+                  setNotifikasi({
+                    jenis: pesan?.jenis === 'galat' ? 'galat' : 'sukses',
+                    teks: pesan?.teks ?? '',
+                  })
+                }
+              />
 
               {bolehUbah && (
                 <UnggahBerkas

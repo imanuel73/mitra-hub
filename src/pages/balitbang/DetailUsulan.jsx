@@ -5,7 +5,6 @@ import {
   Building2,
   CheckCircle2,
   Clock,
-  Download,
   FileText,
   Forward,
   Lock,
@@ -13,6 +12,7 @@ import {
   UserRound,
 } from 'lucide-react'
 import PageHeader from '../../components/layout/PageHeader'
+import AksiBerkas from '../../components/ui/AksiBerkas'
 import Button from '../../components/ui/Button'
 import Modal from '../../components/ui/Modal'
 import Notifikasi from '../../components/ui/Notifikasi'
@@ -20,6 +20,10 @@ import PesanKosong from '../../components/ui/PesanKosong'
 import RekomendasiOpdBadge from '../../components/ui/RekomendasiOpdBadge'
 import StatusUsulanBadge from '../../components/ui/StatusUsulanBadge'
 import { ukuranBerkas } from '../../components/ui/UnggahBerkas'
+import {
+  labelFormatBerkas,
+  metadataBerkasSurat,
+} from '../../services/berkasService'
 import FormMintaTanggapanUlang from '../../components/usulan/FormMintaTanggapanUlang'
 import FormTeruskanUsulan from '../../components/usulan/FormTeruskanUsulan'
 import FormTutupUsulan from '../../components/usulan/FormTutupUsulan'
@@ -32,7 +36,6 @@ import {
   opsiOpdTujuanUsulan,
   teruskanUsulan,
   tutupUsulan,
-  unduhSuratUsulan,
 } from '../../services/usulanService'
 import { formatTanggal, formatWaktuLengkap } from '../../utils/tanggal'
 
@@ -117,21 +120,6 @@ export default function DetailUsulan() {
     setVersi((sebelumnya) => sebelumnya + 1)
   }
 
-  const unduhSurat = async () => {
-    try {
-      const hasil = await unduhSuratUsulan(usulan.id, { pengguna })
-      setNotifikasi({
-        jenis: 'sukses',
-        teks: `Surat "${hasil.nama}" (${ukuranBerkas(hasil.ukuran)}, PDF) siap diunduh. Pada prototipe hanya metadata berkas yang disimpan; backend asli wajib melayani unduhan dari penyimpanan aman dengan otorisasi.`,
-      })
-    } catch (kesalahan) {
-      setNotifikasi({
-        jenis: 'galat',
-        teks: kesalahan.message || 'Surat gagal diunduh.',
-      })
-    }
-  }
-
   if (memuat && !usulan) {
     return (
       <>
@@ -172,6 +160,7 @@ export default function DetailUsulan() {
   }
 
   const riwayat = usulan.riwayat ?? []
+  const metaSurat = metadataBerkasSurat(usulan)
   const sudahDiteruskan = Boolean(usulan.opdTujuan)
   const tanggapanOpd = usulan.tanggapanOpd
   const tanggapanAkhir = usulan.tanggapanAkhir
@@ -243,21 +232,35 @@ export default function DetailUsulan() {
                           {usulan.surat.nama}
                         </p>
                         <p className="text-[11px] text-ink-muted">
-                          {ukuranBerkas(usulan.surat.ukuran)} · PDF
+                          {ukuranBerkas(metaSurat?.ukuran ?? usulan.surat.ukuran)} ·{' '}
+                          {labelFormatBerkas(metaSurat)}
+                          {metaSurat?.contoh ? ' · berkas contoh' : ''}
                         </p>
                       </div>
-                      <Button varian="kedua" ukuran="kecil" Ikon={Download} onClick={unduhSurat}>
-                        Unduh surat
-                      </Button>
+                      <AksiBerkas
+                        jenis="surat_usulan"
+                        sumber={usulan}
+                        pengguna={pengguna}
+                        ukuran="kecil"
+                        labelPratinjau="Pratinjau surat"
+                        labelUnduh="Unduh surat"
+                        tampilkanKeterangan
+                        onPesan={(pesan) =>
+                          setNotifikasi({
+                            jenis: pesan?.jenis === 'galat' ? 'galat' : 'info',
+                            teks: pesan?.teks ?? '',
+                          })
+                        }
+                      />
                     </div>
                   ) : (
                     <p className="text-sm text-ink-muted">Tidak ada surat pimpinan.</p>
                   )}
                   {usulan.surat && (
                     <p className="mt-1.5 text-[11px] leading-relaxed text-ink-muted">
-                      Pada prototipe hanya metadata berkas (nama, ukuran, tipe)
-                      yang disimpan. Backend asli wajib menyimpan berkas di
-                      penyimpanan aman dengan unduhan terotorisasi.
+                      Berkas disimpan di peramban untuk pengembangan. Backend
+                      asli wajib menyimpan berkas di penyimpanan aman dengan
+                      unduhan terotorisasi.
                     </p>
                   )}
                 </dd>

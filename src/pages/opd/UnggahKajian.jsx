@@ -164,9 +164,8 @@ export default function UnggahKajian() {
         ...nilai,
         opd: profil.kunci,
         pengunggah: pengguna?.nama ?? '',
-        berkas: berkas
-          ? { nama: berkas.name, ukuran: berkas.size, tipe: berkas.type }
-          : null,
+        // Kirim berkas asli (File) agar service menyimpannya ke IndexedDB.
+        berkas: berkas ?? null,
         statusVerifikasi: lengkap ? 'menunggu_verifikasi' : 'draft',
       })
       navigate('/opd/dokumen-saya', {

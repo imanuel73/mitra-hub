@@ -6,8 +6,6 @@ import {
   Circle,
   CircleAlert,
   ClipboardCheck,
-  Download,
-  ExternalLink,
   FileText,
   Globe,
   RotateCcw,
@@ -15,6 +13,7 @@ import {
   XCircle,
 } from 'lucide-react'
 import PageHeader from '../../components/layout/PageHeader'
+import AksiBerkas from '../../components/ui/AksiBerkas'
 import Button from '../../components/ui/Button'
 import ConfirmModal from '../../components/ui/ConfirmModal'
 import Modal from '../../components/ui/Modal'
@@ -50,7 +49,12 @@ import {
   setujuiPublikasi,
 } from '../../services/persetujuanService'
 import { formatTanggal, formatWaktu } from '../../utils/tanggal'
-import { cekLihatDokumen, cekUnduhDokumen } from '../../utils/aksesDokumen'
+import { ukuranBerkas } from '../../components/ui/UnggahBerkas'
+import {
+  izinBerkasDokumen,
+  labelFormatBerkas,
+  metadataBerkasDokumen,
+} from '../../services/berkasService'
 
 const KELAS_INPUT =
   'w-full rounded-xl border border-line bg-surface px-3.5 py-2 text-sm text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25'
@@ -212,30 +216,8 @@ export default function DetailDokumen() {
   const catatanPerbaikan = data?.catatanPerbaikan ?? []
   const daftarVerifikator = data?.daftarVerifikator ?? []
 
-  const izinLihat = cekLihatDokumen(dokumen)
-  const izinUnduh = cekUnduhDokumen(dokumen)
-
-  const bukaPratinjau = () => {
-    if (!izinLihat.boleh) {
-      setNotifikasi({ jenis: 'galat', teks: izinLihat.alasan })
-      return
-    }
-    setNotifikasi({
-      jenis: 'info',
-      teks: 'Pratinjau PDF belum tersedia di tahap prototipe. Data contoh hanya menyimpan metadata.',
-    })
-  }
-
-  const unduh = () => {
-    if (!izinUnduh.boleh) {
-      setNotifikasi({ jenis: 'galat', teks: izinUnduh.alasan })
-      return
-    }
-    setNotifikasi({
-      jenis: 'info',
-      teks: 'Hak unduh tersedia untuk dokumen ini. Berkas contoh belum tersedia di tahap prototipe.',
-    })
-  }
+  const izinLihat = izinBerkasDokumen(dokumen, pengguna, 'pratinjau')
+  const izinUnduh = izinBerkasDokumen(dokumen, pengguna, 'unduh')
 
   const ubahButir = (butirId, perubahan) => {
     setButirEdit((sebelumnya) =>
@@ -507,8 +489,8 @@ export default function DetailDokumen() {
         : dokumen.statusVerifikasi === 'terverifikasi'
           ? 'Dokumen Terverifikasi'
           : 'Dokumen Masuk'
-  const namaBerkas =
-    dokumen.berkas?.nama ?? `Dokumen ${dokumen.kode} (berkas contoh)`
+  const metaBerkas = metadataBerkasDokumen(dokumen)
+  const namaBerkas = metaBerkas?.nama ?? `Dokumen ${dokumen.kode}`
 
   const assigned =
     peran === 'verifikator' &&
@@ -628,42 +610,35 @@ export default function DetailDokumen() {
           </Bagian>
 
           <Bagian judul="Pratinjau dokumen" id="pratinjau-dokumen">
-            <div className="mt-4 flex flex-col items-center justify-center rounded-xl border border-dashed border-line bg-surface-muted/40 px-4 py-10 text-center">
+            <div className="mt-4 flex flex-col items-center justify-center rounded-xl border border-dashed border-line bg-surface-muted/40 px-4 py-6 text-center">
               <span className="grid size-12 place-items-center rounded-2xl bg-accent/10 text-accent">
                 <FileText className="size-5" strokeWidth={1.5} aria-hidden="true" />
               </span>
               <p className="mt-3 text-sm font-semibold text-ink">{namaBerkas}</p>
-              <p className="mt-1 max-w-sm text-xs leading-relaxed text-ink-muted">
-                Pratinjau PDF tampil di sini saat backend tersedia. Data contoh
-                hanya menyimpan metadata.
+              <p className="mt-1 text-xs text-ink-muted">
+                {labelFormatBerkas(metaBerkas)} · {ukuranBerkas(metaBerkas?.ukuran)}
+                {metaBerkas?.contoh ? ' · berkas contoh' : ''}
               </p>
             </div>
 
-            <div className="mt-4 flex flex-wrap items-center gap-2">
-              <Button
-                varian="kedua"
-                Ikon={ExternalLink}
-                onClick={bukaPratinjau}
-                disabled={!izinLihat.boleh}
-                title={izinLihat.boleh ? 'Buka dokumen' : izinLihat.alasan}
-              >
-                Buka dokumen
-              </Button>
-              <Button
-                Ikon={Download}
-                onClick={unduh}
-                disabled={!izinUnduh.boleh}
-                title={izinUnduh.boleh ? 'Unduh dokumen' : izinUnduh.alasan}
-              >
-                Unduh
-              </Button>
+            <div className="mt-4">
+              <AksiBerkas
+                jenis="dokumen"
+                sumber={dokumen}
+                pengguna={pengguna}
+                varianPratinjau="kedua"
+                varianUnduh="utama"
+                labelPratinjau="Pratinjau"
+                labelUnduh="Unduh"
+                tampilkanKeterangan
+                onPesan={(pesan) =>
+                  setNotifikasi({
+                    jenis: pesan?.jenis === 'galat' ? 'galat' : 'info',
+                    teks: pesan?.teks ?? '',
+                  })
+                }
+              />
             </div>
-            {!izinLihat.boleh && (
-              <p className="mt-2 text-xs text-ink-muted">{izinLihat.alasan}</p>
-            )}
-            {izinLihat.boleh && !izinUnduh.boleh && (
-              <p className="mt-2 text-xs text-ink-muted">{izinUnduh.alasan}</p>
-            )}
           </Bagian>
 
           <Bagian judul="Pemeriksaan" id="pemeriksaan-dokumen">

@@ -126,13 +126,8 @@ function FormUsulan({ opsiSektor, opsiOpd, pengaturan, onBerhasil }) {
     try {
       const hasil = await kirimUsulan({
         ...nilai,
-        surat: berkas
-          ? {
-              nama: berkas.name,
-              ukuran: berkas.size,
-              tipe: berkas.type || 'application/pdf',
-            }
-          : null,
+        // Kirim berkas asli (File) agar service menyimpannya ke IndexedDB.
+        surat: berkas ?? null,
       })
       setNilai(NILAI_AWAL)
       setBerkas(null)

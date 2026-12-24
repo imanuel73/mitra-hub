@@ -8,6 +8,7 @@ import { RIWAYAT_TERSIMPAN } from '../mocks/verifikasiDokumen.js'
 import { buatHalaman, keHurufKecil, salin, tunda } from './pembantu.js'
 import { cekAksesRepository } from '../utils/aksesRepository.js'
 import { simpanDataContoh } from './penyimpananContoh.js'
+import { simpanBerkas } from './penyimpananBerkas.js'
 import { catatPerubahanStatus } from './verifikasiService.js'
 import { cariPenggunaMaster, getNamaOpd, getNamaPengguna } from './dataMaster.js'
 import {
@@ -205,6 +206,38 @@ function rapikanKataKunci(nilai) {
   return daftar.map((kata) => String(kata).trim()).filter(Boolean)
 }
 
+function ambilBlobBerkas(nilai) {
+  if (!nilai || typeof Blob === 'undefined') return null
+  if (nilai instanceof Blob) return nilai
+  if (nilai.berkas instanceof Blob) return nilai.berkas
+  return null
+}
+
+/**
+ * Menyiapkan metadata berkas dokumen. Bila berkas berupa File/Blob asli,
+ * berkas disimpan di IndexedDB dan dokumen hanya menyimpan file_id.
+ * Backend asli WAJIB memakai penyimpanan aman dan validasi di server.
+ */
+async function siapkanBerkasDokumen(berkas, berkasLama = null) {
+  if (!berkas) return berkasLama ? salin(berkasLama) : null
+  const blob = ambilBlobBerkas(berkas)
+  const nama = String(berkas.nama ?? berkas.name ?? berkasLama?.nama ?? '').trim()
+  const tipe = String(berkas.tipe ?? berkas.type ?? berkasLama?.tipe ?? '').trim()
+  const ukuran = Number(berkas.ukuran ?? berkas.size ?? berkasLama?.ukuran ?? 0) || 0
+
+  if (blob) {
+    // Berkas asli disimpan di IndexedDB (bukan localStorage) dan diacu file_id.
+    const file_id = await simpanBerkas(blob, { nama, tipe })
+    return { nama, ukuran: Number(blob.size) || ukuran, tipe, file_id }
+  }
+
+  const fileId =
+    berkas.file_id ??
+    berkas.fileId ??
+    (berkasLama?.file_id && nama === berkasLama.nama ? berkasLama.file_id : null)
+  return { nama, ukuran, tipe, ...(fileId ? { file_id: fileId } : {}) }
+}
+
 /**
  * Menyimpan dokumen baru milik OPD. Status awal selalu Draft atau
  * Menunggu Verifikasi; dokumen tidak pernah langsung terverifikasi.
@@ -245,7 +278,7 @@ export async function buatDokumen(data) {
     tanggalUnggah: new Date().toISOString(),
     verifikator: null,
     catatanVerifikasi: null,
-    berkas: data.berkas ? salin(data.berkas) : null,
+    berkas: await siapkanBerkasDokumen(data.berkas ?? null),
   }
 
   DOKUMEN_CONTOH.unshift(dokumen)
@@ -368,11 +401,7 @@ export async function perbaruiDokumenOpd(id, data, { aktor, opd } = {}) {
   }
 
   const berkasBaru = data.berkas
-    ? {
-        nama: data.berkas.nama ?? data.berkas.name ?? dokumen.berkas?.nama ?? '',
-        ukuran: data.berkas.ukuran ?? data.berkas.size ?? 0,
-        tipe: data.berkas.tipe ?? data.berkas.type ?? '',
-      }
+    ? await siapkanBerkasDokumen(data.berkas, dokumen.berkas)
     : dokumen.berkas
 
   Object.assign(dokumen, {

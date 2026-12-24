@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { CheckCircle2, Eye } from 'lucide-react'
 import PageHeader from '../../components/layout/PageHeader'
+import AksiBerkas from '../../components/ui/AksiBerkas'
 import Button from '../../components/ui/Button'
 import KotakPencarian from '../../components/ui/KotakPencarian'
 import Paginasi from '../../components/ui/Paginasi'
@@ -11,6 +12,7 @@ import PublikasiBadge from '../../components/ui/PublikasiBadge'
 import TabelData from '../../components/ui/TabelData'
 import VerifikasiBadge from '../../components/ui/VerifikasiBadge'
 import useMuatData from '../../hooks/useMuatData'
+import { useAuth } from '../../context/AuthContext'
 import { SEKTOR, ambilSektor } from '../../constants/sektor'
 import { STATUS_PUBLIKASI, ambilStatus } from '../../constants/statusDokumen'
 import { daftarDokumen, daftarTahunDokumen } from '../../services/dokumenService'
@@ -28,6 +30,7 @@ const OPSI_PUBLIKASI = STATUS_PUBLIKASI.filter((kunci) =>
 
 export default function DokumenTerverifikasi() {
   const navigate = useNavigate()
+  const { pengguna } = useAuth()
 
   const [cari, setCari] = useState('')
   const [cariAktif, setCariAktif] = useState('')
@@ -127,15 +130,25 @@ export default function DokumenTerverifikasi() {
       bisaUrut: false,
       rataKanan: true,
       render: (baris) => (
-        <Button
-          varian="halus"
-          ukuran="kecil"
-          Ikon={Eye}
-          onClick={() => navigate(`/balitbang/dokumen/${baris.id}`)}
-          aria-label={`Lihat detail ${baris.judul}`}
-        >
-          Detail
-        </Button>
+        <span className="inline-flex flex-wrap justify-end gap-1">
+          <Button
+            varian="halus"
+            ukuran="kecil"
+            Ikon={Eye}
+            onClick={() => navigate(`/balitbang/dokumen/${baris.id}`)}
+            aria-label={`Lihat detail ${baris.judul}`}
+          >
+            Detail
+          </Button>
+          <AksiBerkas
+            jenis="dokumen"
+            sumber={baris}
+            pengguna={pengguna}
+            ukuran="kecil"
+            tampilkanInfo
+            tampilkanKeterangan
+          />
+        </span>
       ),
     },
   ]
