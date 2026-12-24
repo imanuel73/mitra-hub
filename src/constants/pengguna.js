@@ -1,7 +1,6 @@
-// Akun contoh untuk pengembangan (SESI 2).
-// Autentikasi masih tiruan di sisi peramban. Server asli dibuat pada sesi layanan data.
-
-export const KATA_SANDI_CONTOH = 'mitra123'
+// Akun contoh untuk tombol isi cepat di halaman Masuk (SESI 2).
+// Autentikasi masih tiruan di sisi peramban. Kata sandi awal diambil dari
+// constants/keamanan.js dan tidak disimpan sebagai teks asli di data pengguna.
 
 export const AKUN_CONTOH = [
   {
@@ -26,10 +25,3 @@ export const AKUN_CONTOH = [
     opd: 'Bappeda Kota',
   },
 ]
-
-export function cariAkunContoh(email) {
-  const kunci = String(email ?? '').trim().toLowerCase()
-  const akun = AKUN_CONTOH.find((item) => item.email === kunci)
-  if (!akun) return null
-  return { ...akun, kataSandi: KATA_SANDI_CONTOH }
-}

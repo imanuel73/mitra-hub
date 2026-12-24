@@ -6,8 +6,8 @@ import {
   useMemo,
   useState,
 } from 'react'
-import { cariAkunContoh } from '../constants/pengguna'
 import { PERAN } from '../constants/peran'
+import { autentikasiPengguna } from '../services/penggunaService'
 import {
   cariPenggunaMaster,
   getNamaOpd,
@@ -57,6 +57,7 @@ function bangunPengguna(master, token, sumber) {
     opd,
     opdNama: getNamaOpd(opd),
     aktif: master.aktif !== false,
+    harusGantiSandi: master.harus_ganti_sandi === true,
     token: token ?? TOKEN_TIRUAN,
     sumberSesi: sumber ?? 'tab',
   }
@@ -79,6 +80,7 @@ function samaPengguna(a, b) {
     a.opd === b.opd &&
     a.opdNama === b.opdNama &&
     a.aktif === b.aktif &&
+    a.harusGantiSandi === b.harusGantiSandi &&
     a.sumberSesi === b.sumberSesi
   )
 }
@@ -154,20 +156,11 @@ export function AuthProvider({ children }) {
     }
   }, [refreshUser])
 
-  const masuk = useCallback(({ email, kataSandi }) => {
-    const akun = cariAkunContoh(email)
+  const masuk = useCallback(async ({ email, kataSandi }) => {
+    const hasil = await autentikasiPengguna({ email, kataSandi })
+    if (!hasil.berhasil) return { berhasil: false, pesan: hasil.pesan }
 
-    if (!email || !kataSandi) {
-      return { berhasil: false, pesan: 'Email dan kata sandi wajib diisi.' }
-    }
-    if (!akun || akun.kataSandi !== kataSandi) {
-      return {
-        berhasil: false,
-        pesan: 'Email atau kata sandi tidak cocok. Periksa kembali data Anda.',
-      }
-    }
-
-    const master = cariPenggunaMaster(akun.email)
+    const master = cariPenggunaMaster(hasil.pengguna.email)
     if (!master) {
       return {
         berhasil: false,

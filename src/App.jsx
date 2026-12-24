@@ -9,9 +9,15 @@ import Repository from './pages/Repository'
 import DetailRepository from './pages/DetailRepository'
 import Usulan from './pages/Usulan'
 import StatusUsulan from './pages/StatusUsulan'
+import GantiKataSandiPertama from './pages/akun/GantiKataSandiPertama'
 import { PERAN } from './constants/peran'
+import { PATH_GANTI_KATA_SANDI_PERTAMA } from './constants/keamanan'
 import { RUTE_TAMBAHAN, daftarRute } from './routes/routes'
-import { BatasiPeran, PerluMasuk } from './routes/PenjagaRute'
+import {
+  BatasiPeran,
+  PerluMasuk,
+  WajibGantiKataSandi,
+} from './routes/PenjagaRute'
 
 function HalamanTidakDitemukan() {
   const { pengguna } = useAuth()
@@ -54,10 +60,16 @@ export default function App() {
             <Route
               element={
                 <PerluMasuk>
-                  <AppShell />
+                  <WajibGantiKataSandi>
+                    <AppShell />
+                  </WajibGantiKataSandi>
                 </PerluMasuk>
               }
             >
+              <Route
+                path={PATH_GANTI_KATA_SANDI_PERTAMA}
+                element={<GantiKataSandiPertama />}
+              />
               {[...daftarRute, ...RUTE_TAMBAHAN].map((rute) => (
                 <Route
                   key={rute.kunci}

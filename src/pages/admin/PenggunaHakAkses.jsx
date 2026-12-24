@@ -13,6 +13,10 @@ import useMuatData from '../../hooks/useMuatData'
 import { useAuth } from '../../context/AuthContext'
 import { DAFTAR_PERAN, PERAN } from '../../constants/peran'
 import {
+  DEFAULT_PASSWORD_AWAL,
+  PESAN_KATA_SANDI_AWAL_SISTEM,
+} from '../../constants/keamanan'
+import {
   aturAktifPengguna,
   aturUlangKataSandi,
   daftarPengguna,
@@ -171,6 +175,11 @@ function FormPengguna({ mode, awal, daftarOpdAktif, aktor, onSimpan, onBatal }) 
           </p>
         </div>
       </div>
+      {mode === 'tambah' && (
+        <p className="rounded-xl border border-line bg-app px-3 py-2 text-xs leading-relaxed text-ink-muted">
+          {PESAN_KATA_SANDI_AWAL_SISTEM}
+        </p>
+      )}
       {galat && (
         <p role="alert" className="text-xs font-semibold text-red-600 dark:text-red-400">
           {galat}
@@ -200,6 +209,7 @@ export default function PenggunaHakAkses() {
   const [notifikasi, setNotifikasi] = useState(null)
   const [modal, setModal] = useState(null)
   const [konfirmasi, setKonfirmasi] = useState(null)
+  const [kataSandiAwal, setKataSandiAwal] = useState(null)
   const [sedangProses, setSedangProses] = useState(false)
 
   const { data, memuat, galat } = useMuatData(async () => {
@@ -244,6 +254,7 @@ export default function PenggunaHakAkses() {
 
   const jalankanKonfirmasi = async () => {
     if (!konfirmasi) return
+    const tampilkanKataSandiAwal = konfirmasi.tampilkanKataSandiAwal ?? null
     setSedangProses(true)
     try {
       const hasil = await konfirmasi.aksi()
@@ -255,18 +266,27 @@ export default function PenggunaHakAkses() {
             : hasil?.pesan ?? konfirmasi.pesanSukses,
       })
       setVersi((nilai) => nilai + 1)
+      setKonfirmasi(null)
+      if (tampilkanKataSandiAwal) setKataSandiAwal(tampilkanKataSandiAwal)
     } catch (kesalahan) {
       setNotifikasi({ jenis: 'galat', teks: kesalahan.message })
+      setKonfirmasi(null)
     } finally {
       setSedangProses(false)
-      setKonfirmasi(null)
     }
   }
 
   const simpan = async (nilai) => {
     if (modal.mode === 'tambah') {
-      await tambahPengguna(nilai, aktor)
-      setNotifikasi({ jenis: 'sukses', teks: `Pengguna "${nilai.nama.trim()}" ditambahkan.` })
+      const penggunaBaru = await tambahPengguna(nilai, aktor)
+      setNotifikasi({
+        jenis: 'sukses',
+        teks: `Pengguna "${nilai.nama.trim()}" ditambahkan.`,
+      })
+      setKataSandiAwal({
+        nama: penggunaBaru.nama,
+        email: penggunaBaru.email,
+      })
     } else {
       await ubahPengguna(modal.item.email, nilai, aktor)
       setNotifikasi({ jenis: 'sukses', teks: `Pengguna "${nilai.nama.trim()}" diperbarui.` })
@@ -382,9 +402,13 @@ export default function PenggunaHakAkses() {
               onClick={() =>
                 setKonfirmasi({
                   judul: 'Atur ulang kata sandi?',
-                  keterangan: `Permintaan atur ulang kata sandi tiruan untuk "${item.email}" akan dicatat. Kata sandi asli tidak disimpan atau ditampilkan di mock.`,
+                  keterangan: `Kata sandi akun "${item.nama}" (${item.email}) akan diatur ulang ke kata sandi awal. Pengguna wajib menggantinya saat berikutnya masuk.`,
                   labelKonfirmasi: 'Atur Ulang',
                   aksi: () => aturUlangKataSandi(item.email, aktor),
+                  tampilkanKataSandiAwal: {
+                    nama: item.nama,
+                    email: item.email,
+                  },
                 })
               }
             >
@@ -492,6 +516,33 @@ export default function PenggunaHakAkses() {
         onKonfirmasi={jalankanKonfirmasi}
         sedangProses={sedangProses}
       />
+
+      <Modal
+        terbuka={Boolean(kataSandiAwal)}
+        onTutup={() => setKataSandiAwal(null)}
+        judul="Kata sandi awal akun"
+        keterangan={`Sampaikan kata sandi awal ini kepada ${kataSandiAwal?.nama ?? 'pengguna'} (${kataSandiAwal?.email ?? ''}). Kata sandi hanya ditampilkan sekali dan tidak ditampilkan lagi setelah modal ditutup.`}
+        aksi={
+          <Button onClick={() => setKataSandiAwal(null)}>
+            Saya sudah mencatat
+          </Button>
+        }
+      >
+        <div className="rounded-xl border border-line bg-app px-4 py-3">
+          <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-ink-muted">
+            Kata sandi awal
+          </p>
+          <p
+            id="kata-sandi-awal"
+            className="mt-1 font-mono text-lg font-bold text-ink"
+          >
+            {DEFAULT_PASSWORD_AWAL}
+          </p>
+        </div>
+        <p className="mt-3 text-xs leading-relaxed text-ink-muted">
+          {PESAN_KATA_SANDI_AWAL_SISTEM}
+        </p>
+      </Modal>
     </>
   )
 }

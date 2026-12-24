@@ -395,6 +395,13 @@ export const MENU_PER_PERAN = {
           ikon: UserRound,
           keterangan: 'Identitas dan kontak OPD.',
         },
+        {
+          id: 'kata-sandi',
+          label: 'Ubah Kata Sandi',
+          path: '/akun/kata-sandi',
+          ikon: KeyRound,
+          keterangan: 'Ganti kata sandi akun Anda.',
+        },
       ],
     },
   ],

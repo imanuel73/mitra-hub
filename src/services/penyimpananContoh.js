@@ -7,9 +7,11 @@
 // atau saat pengguna keluar lalu masuk lagi. Saat aplikasi dibuka, data
 // dimuat dari localStorage; jika kosong, data diisi dari seed di src/mocks.
 //
-// Ini akan diganti database backend. JANGAN pernah menyimpan kata sandi,
-// token, atau data sensitif di localStorage. Sesi login tiruan disimpan
-// terpisah oleh AuthContext tanpa kata sandi.
+// Ini akan diganti database backend. JANGAN pernah menyimpan kata sandi
+// asli, token, atau data sensitif di localStorage. Untuk tiruan pengembangan,
+// data pengguna hanya menyimpan hash kata sandi dan salt per pengguna
+// (bukan kata sandi asli). Sesi login tiruan disimpan terpisah oleh
+// AuthContext tanpa kata sandi.
 
 import { DOKUMEN_CONTOH } from '../mocks/dokumen.js'
 import { AKTIVITAS_CONTOH } from '../mocks/aktivitas.js'

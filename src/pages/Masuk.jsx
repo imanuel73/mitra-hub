@@ -13,10 +13,15 @@ import {
 } from 'lucide-react'
 import Brand from '../components/ui/Brand'
 import { useAuth } from '../context/AuthContext'
-import { AKUN_CONTOH, KATA_SANDI_CONTOH } from '../constants/pengguna'
+import { AKUN_CONTOH } from '../constants/pengguna'
 import { PERAN } from '../constants/peran'
+import {
+  DEFAULT_PASSWORD_AWAL,
+  PATH_GANTI_KATA_SANDI_PERTAMA,
+} from '../constants/keamanan'
 
 function pilihTujuan(pengguna, dari) {
+  if (pengguna.harusGantiSandi) return PATH_GANTI_KATA_SANDI_PERTAMA
   const awalan = PERAN[pengguna.peran].prefix
   if (dari && (dari === awalan || dari.startsWith(`${awalan}/`))) return dari
   return PERAN[pengguna.peran].dashboardPath
@@ -30,25 +35,33 @@ export default function Masuk() {
   const [kataSandi, setKataSandi] = useState('')
   const [lihatSandi, setLihatSandi] = useState(false)
   const [galat, setGalat] = useState('')
+  const [proses, setProses] = useState(false)
 
   if (pengguna) {
     return <Navigate to={pilihTujuan(pengguna, lokasi.state?.dari)} replace />
   }
 
-  const kirim = (event) => {
+  const kirim = async (event) => {
     event.preventDefault()
-    const hasil = masuk({ email, kataSandi })
-    if (!hasil.berhasil) {
-      setGalat(hasil.pesan)
-      return
-    }
+    if (proses) return
+    setProses(true)
     setGalat('')
-    navigate(pilihTujuan(hasil.pengguna, lokasi.state?.dari), { replace: true })
+    try {
+      const hasil = await masuk({ email, kataSandi })
+      if (!hasil.berhasil) {
+        setGalat(hasil.pesan)
+        return
+      }
+      setGalat('')
+      navigate(pilihTujuan(hasil.pengguna, lokasi.state?.dari), { replace: true })
+    } finally {
+      setProses(false)
+    }
   }
 
   const isiAkun = (akun) => {
     setEmail(akun.email)
-    setKataSandi(KATA_SANDI_CONTOH)
+    setKataSandi(DEFAULT_PASSWORD_AWAL)
     setGalat('')
   }
 
@@ -183,9 +196,10 @@ export default function Masuk() {
 
               <button
                 type="submit"
-                className="flex w-full items-center justify-center gap-2 rounded-full bg-accent px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-accent-hover"
+                disabled={proses}
+                className="flex w-full items-center justify-center gap-2 rounded-full bg-accent px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-60"
               >
-                Masuk
+                {proses ? 'Memeriksa…' : 'Masuk'}
                 <ArrowRight className="size-4" strokeWidth={2} aria-hidden="true" />
               </button>
             </form>
@@ -197,7 +211,7 @@ export default function Masuk() {
               </p>
               <p className="mt-1.5 text-[11px] leading-relaxed text-ink-muted">
                 Login masih tiruan. Klik salah satu akun untuk mengisi form.
-                Kata sandi: <span className="font-semibold text-ink">{KATA_SANDI_CONTOH}</span>
+                Kata sandi: <span className="font-semibold text-ink">{DEFAULT_PASSWORD_AWAL}</span>
               </p>
               <ul className="mt-3 grid gap-2 sm:grid-cols-2">
                 {AKUN_CONTOH.map((akun) => (

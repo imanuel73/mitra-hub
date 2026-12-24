@@ -1,5 +1,6 @@
 import { PERAN, DAFTAR_PERAN, MENU_PER_PERAN } from '../constants/menu'
 import {
+  DAFTAR_PERAN as SEMUA_PERAN,
   PERAN_MASTER,
   PERAN_PERSETUJUAN,
   PATH_AKSES_DITOLAK,
@@ -43,6 +44,7 @@ import RepositoryInternal from '../pages/admin/RepositoryInternal'
 import MenungguVerifikasi from '../pages/opd/MenungguVerifikasi'
 import DokumenTerverifikasiOpd from '../pages/opd/DokumenTerverifikasi'
 import ProfilOpd from '../pages/opd/ProfilOpd'
+import UbahKataSandi from '../pages/akun/UbahKataSandi'
 
 // Halaman fitur per id menu. Id yang belum punya halaman memakai PlaceholderPage.
 const HALAMAN_KHUSUS = {
@@ -199,6 +201,12 @@ export const RUTE_TAMBAHAN = [
     peran: 'opd',
     elemen: <DetailDokumenOpd />,
   },
+  {
+    kunci: 'akun-kata-sandi',
+    path: '/akun/kata-sandi',
+    peran: SEMUA_PERAN.map((peran) => peran.kunci),
+    elemen: <UbahKataSandi />,
+  },
 ]
 
 export const DASHBOARD_PER_PERAN = {
@@ -210,7 +218,12 @@ export const DASHBOARD_PER_PERAN = {
 
 export const daftarRute = DAFTAR_PERAN.flatMap((peran) =>
   (MENU_PER_PERAN[peran.kunci] ?? []).flatMap((grup) =>
-    grup.item.map((item) => {
+    grup.item
+      .filter(
+        (item) =>
+          !RUTE_TAMBAHAN.some((rute) => rute.path === item.path),
+      )
+      .map((item) => {
       const Dashboard = DASHBOARD_PER_PERAN[peran.kunci]
       const elemen =
         item.id === 'dashboard' ? (

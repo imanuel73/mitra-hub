@@ -5,6 +5,7 @@ import {
   PATH_AKSES_DITOLAK,
   butuhAksesDitolak,
 } from '../constants/peran'
+import { PATH_GANTI_KATA_SANDI_PERTAMA } from '../constants/keamanan'
 
 // Penjaga 1: pengguna harus sudah masuk.
 // Tamu yang membuka halaman persetujuan atau repository internal diarahkan
@@ -36,6 +37,24 @@ export function BatasiPeran({ peran, tolakKe, children }) {
   if (pengguna && !daftarPeran.includes(pengguna.peran)) {
     if (tolakKe) return <Navigate to={tolakKe} replace />
     return <Navigate to={PERAN[pengguna.peran].dashboardPath} replace />
+  }
+  return children
+}
+
+// Penjaga 3: pengguna yang wajib mengganti kata sandi awal hanya boleh
+// membuka halaman Ganti Kata Sandi Pertama. Rute lain dialihkan ke halaman
+// tersebut sampai kata sandi berhasil diganti.
+// Catatan: penjagaan ini hanya untuk kenyamanan pengguna di front end.
+// Backend asli wajib menolak permintaan lain sampai kata sandi diganti.
+export function WajibGantiKataSandi({ children }) {
+  const { pengguna } = useAuth()
+  const lokasi = useLocation()
+
+  if (
+    pengguna?.harusGantiSandi &&
+    lokasi.pathname !== PATH_GANTI_KATA_SANDI_PERTAMA
+  ) {
+    return <Navigate to={PATH_GANTI_KATA_SANDI_PERTAMA} replace />
   }
   return children
 }

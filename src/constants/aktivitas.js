@@ -27,6 +27,7 @@ export const AKSI_AKTIVITAS = {
   aktifkan_data: { label: 'Aktifkan data', kelas: 'bg-emerald-500/10 text-emerald-700' },
   hapus_data: { label: 'Hapus data', kelas: 'bg-red-500/10 text-red-700' },
   atur_kata_sandi: { label: 'Atur ulang kata sandi', kelas: 'bg-violet-500/10 text-violet-700' },
+  ubah_kata_sandi: { label: 'Ubah kata sandi', kelas: 'bg-violet-500/10 text-violet-700' },
   ubah_pengaturan: { label: 'Ubah pengaturan', kelas: 'bg-blue-500/10 text-blue-700' },
 }
 
