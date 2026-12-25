@@ -30,6 +30,14 @@ import { ambilJenisDokumen } from '../constants/jenisDokumen.js'
 import { ambilSektor, daftarSektorAktif } from '../constants/sektor.js'
 import { AMBANG_VERIFIKASI_HARI } from '../constants/ambangWaktu.js'
 import { pastikanAdminAlur } from './penjagaAdmin.js'
+import {
+  catatNotifikasi,
+  penerimaAdmin,
+  penerimaOpd,
+  penerimaPengguna,
+  penerimaVerifikator,
+  ringkasTeks,
+} from './notifikasiService.js'
 import { PERAN_MASTER } from '../constants/peran.js'
 
 // Status yang boleh masuk ke tahap pemeriksaan.
@@ -75,6 +83,25 @@ export function catatPerubahanStatus(
   const waktu = new Date().toISOString()
   const aktorId = cariPenggunaMaster(aktor)?.email ?? null
   dokumen.statusVerifikasi = statusBaru
+
+  // Penolakan (ditolak) dapat terjadi lewat lapisan status, jadi notifikasi
+  // dikirim di sini agar OPD pemilik dokumen tetap mendapat pemberitahuan.
+  if (statusBaru === 'ditolak') {
+    const ringkasan = ringkasTeks(
+      dokumen.catatanVerifikasi ?? keterangan ?? '',
+      140,
+    )
+    catatNotifikasi({
+      penerima: penerimaOpd(dokumen.opd),
+      jenis: 'dokumen_ditolak',
+      judul: 'Dokumen ditolak',
+      pesan: ringkasan
+        ? `Dokumen ${dokumen.kode} ditolak. Alasan: ${ringkasan}`
+        : `Dokumen ${dokumen.kode} ditolak.`,
+      tautan: `/opd/dokumen/${dokumen.id}`,
+      aktorId,
+    })
+  }
 
   riwayat.unshift({
     id: `${dokumen.id}-${aksi}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
@@ -216,6 +243,16 @@ export async function mulaiPemeriksaan(id, { aktor } = {}) {
     keterangan: 'Memulai pemeriksaan dokumen.',
   })
 
+  const aktorId = cariPenggunaMaster(aktor)?.email ?? null
+  catatNotifikasi({
+    penerima: penerimaOpd(dokumen.opd),
+    jenis: 'dokumen_diperiksa',
+    judul: 'Dokumen mulai diperiksa',
+    pesan: `Dokumen ${dokumen.kode} mulai diperiksa oleh Verifikator.`,
+    tautan: `/opd/dokumen/${dokumen.id}`,
+    aktorId,
+  })
+
   return salin(dokumen)
 }
 
@@ -264,6 +301,16 @@ export async function kembalikanUntukPerbaikan(id, { aktor, catatan } = {}) {
     keterangan: `Mengembalikan dokumen untuk perbaikan. Catatan: ${isi}`,
   })
 
+  const aktorId = cariPenggunaMaster(aktor)?.email ?? null
+  catatNotifikasi({
+    penerima: penerimaOpd(dokumen.opd),
+    jenis: 'dokumen_perlu_perbaikan',
+    judul: 'Dokumen perlu diperbaiki',
+    pesan: `Dokumen ${dokumen.kode} perlu diperbaiki. Catatan: ${ringkasTeks(isi, 140)}`,
+    tautan: `/opd/perlu-perbaikan/${dokumen.id}`,
+    aktorId,
+  })
+
   return salin(dokumen)
 }
 
@@ -303,6 +350,16 @@ export async function rekomendasikanLolos(id, { aktor } = {}) {
     keterangan: 'Merekomendasikan dokumen untuk persetujuan publikasi.',
   })
 
+  const aktorId = cariPenggunaMaster(aktor)?.email ?? null
+  catatNotifikasi({
+    penerima: penerimaAdmin(),
+    jenis: 'dokumen_menunggu_persetujuan',
+    judul: 'Dokumen menunggu persetujuan',
+    pesan: `Dokumen ${dokumen.kode} dari ${getNamaOpd(dokumen.opd) ?? 'OPD'} menunggu persetujuan publikasi.`,
+    tautan: `/balitbang/dokumen/${dokumen.id}`,
+    aktorId,
+  })
+
   return salin(dokumen)
 }
 
@@ -339,6 +396,37 @@ export async function ajukanKembali(id, { aktor, opd } = {}) {
     aktor: aktor || 'Operator OPD',
     peran: 'opd',
     keterangan: 'Mengirim ulang dokumen setelah perbaikan.',
+  })
+
+  const opdNama = getNamaOpd(dokumen.opd) ?? 'OPD'
+  const aktorId = cariPenggunaMaster(aktor)?.email ?? null
+  catatNotifikasi({
+    penerima: penerimaAdmin(),
+    jenis: 'dokumen_diajukan_kembali',
+    judul: 'Dokumen diajukan kembali',
+    pesan: `${opdNama} mengajukan kembali dokumen ${dokumen.kode} setelah perbaikan.`,
+    tautan: `/balitbang/dokumen/${dokumen.id}`,
+    aktorId,
+  })
+  const verifikatorId =
+    dokumen.verifikatorId ??
+    cariPenggunaMaster(dokumen.verifikator)?.email ??
+    null
+  catatNotifikasi({
+    penerima: penerimaVerifikator(verifikatorId),
+    jenis: 'dokumen_diajukan_kembali',
+    judul: 'Dokumen yang Anda kembalikan telah diajukan kembali',
+    pesan: `${opdNama} mengajukan kembali dokumen ${dokumen.kode} yang Anda kembalikan.`,
+    tautan: `/verifikator/dokumen/${dokumen.id}`,
+    aktorId,
+  })
+  catatNotifikasi({
+    penerima: penerimaOpd(dokumen.opd),
+    jenis: 'dokumen_dikirim',
+    judul: 'Dokumen berhasil diajukan kembali',
+    pesan: `Dokumen ${dokumen.kode} berhasil diajukan kembali untuk verifikasi.`,
+    tautan: `/opd/dokumen/${dokumen.id}`,
+    aktorId,
   })
 
   return salin(dokumen)
@@ -391,6 +479,14 @@ export async function tugaskanVerifikator(
     aksi: 'tugaskan',
     dokumenId: dokumen.id,
     keterangan,
+  })
+  catatNotifikasi({
+    penerima: penerimaVerifikator(master?.email ?? null),
+    jenis: 'dokumen_ditugaskan',
+    judul: 'Dokumen ditugaskan kepada Anda',
+    pesan: `Anda ditugaskan memeriksa dokumen ${dokumen.kode} dari ${getNamaOpd(dokumen.opd) ?? 'OPD'}.`,
+    tautan: `/verifikator/dokumen/${dokumen.id}`,
+    aktorId,
   })
   simpanDataContoh()
 

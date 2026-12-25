@@ -4,6 +4,7 @@ import { ChevronDown, KeyRound, LogOut, Menu, Moon, Sun } from 'lucide-react'
 import { useTheme } from '../../context/ThemeContext'
 import { useAuth } from '../../context/AuthContext'
 import { cariMenuDariPath } from '../../constants/menu'
+import DropdownNotifikasi from './DropdownNotifikasi'
 import { PATH_UBAH_KATA_SANDI } from '../../constants/keamanan'
 
 export default function Topbar({ peran, onBukaMenu }) {
@@ -72,6 +73,8 @@ export default function Topbar({ peran, onBukaMenu }) {
             <Moon className="size-4" strokeWidth={1.75} aria-hidden="true" />
           )}
         </button>
+
+        <DropdownNotifikasi />
 
         <div
           ref={profilRef}

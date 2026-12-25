@@ -12,6 +12,12 @@ import { simpanBerkas } from './penyimpananBerkas.js'
 import { catatPerubahanStatus } from './verifikasiService.js'
 import { cariPenggunaMaster, getNamaOpd, getNamaPengguna } from './dataMaster.js'
 import {
+  catatNotifikasi,
+  penerimaAdmin,
+  penerimaOpd,
+  penerimaVerifikator,
+} from './notifikasiService.js'
+import {
   ambilJenisDokumen,
   daftarJenisAktif,
 } from '../constants/jenisDokumen.js'
@@ -326,6 +332,26 @@ export async function buatDokumen(data) {
       ? 'Mengirim dokumen untuk diverifikasi.'
       : 'Menyimpan dokumen sebagai draft.',
   })
+
+  if (diajukan) {
+    const opdNama = getNamaOpd(dokumen.opd) ?? 'OPD'
+    catatNotifikasi({
+      penerima: penerimaAdmin(),
+      jenis: 'dokumen_baru',
+      judul: 'Dokumen baru dikirim OPD',
+      pesan: `${opdNama} mengirim dokumen ${dokumen.kode} untuk diverifikasi.`,
+      tautan: `/balitbang/dokumen/${dokumen.id}`,
+      aktorId: dokumen.pengunggahId,
+    })
+    catatNotifikasi({
+      penerima: penerimaOpd(dokumen.opd),
+      jenis: 'dokumen_dikirim',
+      judul: 'Dokumen berhasil dikirim',
+      pesan: `Dokumen ${dokumen.kode} berhasil dikirim untuk verifikasi.`,
+      tautan: `/opd/dokumen/${dokumen.id}`,
+      aktorId: dokumen.pengunggahId,
+    })
+  }
   simpanDataContoh()
 
   return lengkapi(dokumen)
@@ -357,6 +383,47 @@ export async function kirimDokumen(id, { aktor = 'Operator OPD' } = {}) {
     keterangan: diajukanKembali
       ? 'Mengirim ulang dokumen setelah perbaikan.'
       : 'Mengirim dokumen untuk diverifikasi.',
+  })
+
+  const opdNama = getNamaOpd(dokumen.opd) ?? 'OPD'
+  const aktorId = cariPenggunaMaster(aktor)?.email ?? null
+  catatNotifikasi({
+    penerima: penerimaAdmin(),
+    jenis: diajukanKembali ? 'dokumen_diajukan_kembali' : 'dokumen_baru',
+    judul: diajukanKembali
+      ? 'Dokumen diajukan kembali'
+      : 'Dokumen baru dikirim OPD',
+    pesan: diajukanKembali
+      ? `${opdNama} mengajukan kembali dokumen ${dokumen.kode} setelah perbaikan.`
+      : `${opdNama} mengirim dokumen ${dokumen.kode} untuk diverifikasi.`,
+    tautan: `/balitbang/dokumen/${dokumen.id}`,
+    aktorId,
+  })
+  if (diajukanKembali) {
+    const verifikatorId =
+      dokumen.verifikatorId ??
+      cariPenggunaMaster(dokumen.verifikator)?.email ??
+      null
+    catatNotifikasi({
+      penerima: penerimaVerifikator(verifikatorId),
+      jenis: 'dokumen_diajukan_kembali',
+      judul: 'Dokumen yang Anda kembalikan telah diajukan kembali',
+      pesan: `${opdNama} mengajukan kembali dokumen ${dokumen.kode} yang Anda kembalikan.`,
+      tautan: `/verifikator/dokumen/${dokumen.id}`,
+      aktorId,
+    })
+  }
+  catatNotifikasi({
+    penerima: penerimaOpd(dokumen.opd),
+    jenis: 'dokumen_dikirim',
+    judul: diajukanKembali
+      ? 'Dokumen berhasil diajukan kembali'
+      : 'Dokumen berhasil dikirim',
+    pesan: diajukanKembali
+      ? `Dokumen ${dokumen.kode} berhasil diajukan kembali untuk verifikasi.`
+      : `Dokumen ${dokumen.kode} berhasil dikirim untuk verifikasi.`,
+    tautan: `/opd/dokumen/${dokumen.id}`,
+    aktorId,
   })
 
   return lengkapi(dokumen)

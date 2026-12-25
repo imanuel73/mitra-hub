@@ -47,6 +47,7 @@ import MenungguVerifikasi from '../pages/opd/MenungguVerifikasi'
 import DokumenTerverifikasiOpd from '../pages/opd/DokumenTerverifikasi'
 import ProfilOpd from '../pages/opd/ProfilOpd'
 import UbahKataSandi from '../pages/akun/UbahKataSandi'
+import Notifikasi from '../pages/Notifikasi'
 
 // Halaman fitur per id menu. Id yang belum punya halaman memakai PlaceholderPage.
 const HALAMAN_KHUSUS = {
@@ -215,6 +216,12 @@ export const RUTE_TAMBAHAN = [
     path: '/akun/kata-sandi',
     peran: SEMUA_PERAN.map((peran) => peran.kunci),
     elemen: <UbahKataSandi />,
+  },
+  {
+    kunci: 'semua-notifikasi',
+    path: '/notifikasi',
+    peran: SEMUA_PERAN.map((peran) => peran.kunci),
+    elemen: <Notifikasi />,
   },
 ]
 

@@ -4,6 +4,7 @@ import Sidebar from './Sidebar'
 import Topbar from './Topbar'
 import MobileDrawer from './MobileDrawer'
 import { useAuth } from '../../context/AuthContext'
+import { periksaPengingatAntrean } from '../../services/notifikasiService'
 
 export default function AppShell() {
   const { pathname } = useLocation()
@@ -13,6 +14,10 @@ export default function AppShell() {
   useEffect(() => {
     setMenuTerbuka(false)
   }, [pathname])
+
+  useEffect(() => {
+    periksaPengingatAntrean()
+  }, [])
 
   // Segarkan data pengguna dari data master setiap berpindah halaman.
   useEffect(() => {

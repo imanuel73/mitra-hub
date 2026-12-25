@@ -36,6 +36,13 @@ import { simpanBerkas } from './penyimpananBerkas.js'
 import { getNamaOpd, cariPenggunaMaster } from './dataMaster.js'
 import { aktorPengguna, pastikanAdminAlur } from './penjagaAdmin.js'
 import { ambilPengaturan } from './pengaturanService.js'
+import { ringkasTeks } from './notifikasiService.js'
+import {
+  catatNotifikasi,
+  penerimaAdmin,
+  penerimaOpd,
+  penerimaPengguna,
+} from './notifikasiService.js'
 
 // Batas panjang isian formulir usulan.
 export const BATAS_USULAN = 2000
@@ -515,6 +522,15 @@ export async function kirimUsulan({
     keterangan: `Usulan kajian baru ${kode} diterima dari tamu.`,
   })
 
+  catatNotifikasi({
+    penerima: penerimaAdmin(),
+    jenis: 'usulan_baru',
+    judul: 'Usulan kajian baru',
+    pesan: `Usulan kajian baru ${kode} dari tamu diterima dan menunggu peninjauan.`,
+    tautan: `/balitbang/usulan/${usulanBaru.id}`,
+    aktorId: null,
+  })
+
   simpanDataContoh()
 
   return { kode }
@@ -643,6 +659,15 @@ export async function kirimUsulanOpd(data = {}, { pengguna } = {}) {
     jenisEntitas: 'usulan',
     entitasId: usulanBaru.id,
     keterangan: `Usulan kajian baru ${kode} diajukan Operator OPD ${akun.namaOpd}.`,
+  })
+
+  catatNotifikasi({
+    penerima: penerimaAdmin(),
+    jenis: 'usulan_baru',
+    judul: 'Usulan kajian baru',
+    pesan: `Usulan kajian baru ${kode} diajukan oleh ${akun.namaOpd}.`,
+    tautan: `/balitbang/usulan/${usulanBaru.id}`,
+    aktorId: akun.aktorId,
   })
 
   simpanDataContoh()
@@ -877,6 +902,15 @@ export async function tanggapiUsulanOpd(
       ` (status: ${labelStatusUsulan(statusLama)} -> ${labelStatusUsulan('ditanggapi_opd')}).`,
   })
 
+  catatNotifikasi({
+    penerima: penerimaAdmin(),
+    jenis: 'usulan_ditanggapi_opd',
+    judul: 'Usulan ditanggapi OPD',
+    pesan: `Usulan ${usulan.kode} ditanggapi oleh ${akun.namaOpd} dengan rekomendasi "${labelRekomendasiOpd(rekomendasiBersih)}".`,
+    tautan: `/balitbang/usulan/${usulan.id}`,
+    aktorId: akun.aktorId,
+  })
+
   simpanDataContoh()
   return lengkapiUsulanUntukOpd(usulan)
 }
@@ -1099,6 +1133,15 @@ export async function teruskanUsulan(
       ` dari status "${labelStatusUsulan(statusLama)}". Catatan penerusan: ${catatanBersih}`,
   })
 
+  catatNotifikasi({
+    penerima: penerimaOpd(opdBersih),
+    jenis: 'usulan_diteruskan',
+    judul: 'Usulan diteruskan',
+    pesan: `Usulan ${usulan.kode} diteruskan ke ${namaOpdBaru} untuk ditanggapi.`,
+    tautan: `/opd/usulan-diteruskan/${usulan.id}`,
+    aktorId,
+  })
+
   simpanDataContoh()
   return lengkapiUsulan(usulan)
 }
@@ -1152,6 +1195,15 @@ export async function mintaTanggapanUlang(
       `Admin meminta tanggapan ulang untuk usulan ${usulan.kode} kepada ` +
       `${getNamaOpd(usulan.opdTujuan)} (status "${labelStatusUsulan(statusLama)}" ` +
       `kembali ke "${labelStatusUsulan('diteruskan')}"). Catatan: ${catatanBersih}`,
+  })
+
+  catatNotifikasi({
+    penerima: penerimaOpd(usulan.opdTujuan),
+    jenis: 'usulan_diteruskan',
+    judul: 'Tanggapan ulang diminta',
+    pesan: `Admin meminta tanggapan ulang untuk usulan ${usulan.kode}. Catatan: ${ringkasTeks(catatanBersih, 120)}`,
+    tautan: `/opd/usulan-diteruskan/${usulan.id}`,
+    aktorId,
   })
 
   simpanDataContoh()
@@ -1225,6 +1277,15 @@ export async function tutupUsulan(
     keterangan:
       `Usulan ${usulan.kode} ditutup dari status "${labelStatusUsulan(statusLama)}" ` +
       `menjadi "${labelStatusUsulan(statusBersih)}". Tanggapan akhir: ${teksBersih}`,
+  })
+
+  catatNotifikasi({
+    penerima: penerimaPengguna(usulan.pembuatId),
+    jenis: 'tanggapan_akhir_usulan',
+    judul: 'Tanggapan akhir usulan',
+    pesan: `Usulan ${usulan.kode} telah ditutup dengan status "${labelStatusUsulan(statusBersih)}".`,
+    tautan: usulan.asal === 'opd' ? '/opd/usulan-saya' : '/',
+    aktorId,
   })
 
   simpanDataContoh()

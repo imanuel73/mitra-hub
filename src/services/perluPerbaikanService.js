@@ -24,6 +24,7 @@ import {
   getNamaPengguna,
 } from './dataMaster.js'
 import { aktorPengguna, pastikanAdminAlur } from './penjagaAdmin.js'
+import { catatNotifikasi, penerimaOpd } from './notifikasiService.js'
 
 function catatanMentah(dokumen) {
   if (CATATAN_PERBAIKAN_TERSIMPAN[dokumen.id]) {
@@ -232,6 +233,16 @@ export async function kirimPengingatPerbaikan(id, { pengguna } = {}) {
     entitasId: dokumen.id,
     keterangan,
   })
+
+  catatNotifikasi({
+    penerima: penerimaOpd(dokumen.opd),
+    jenis: 'pengingat_perbaikan',
+    judul: 'Pengingat perbaikan dokumen',
+    pesan: `Dokumen ${dokumen.kode} perlu diperbaiki. Sudah menunggu ${lengkap.lamaMenungguPerbaikanHari} hari.`,
+    tautan: `/opd/perlu-perbaikan/${dokumen.id}`,
+    aktorId,
+  })
+
   simpanDataContoh()
 
   return salin(log)

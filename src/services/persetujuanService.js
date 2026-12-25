@@ -9,6 +9,11 @@ import { salin, tunda } from './pembantu.js'
 import { simpanDataContoh } from './penyimpananContoh.js'
 import { catatPerubahanStatus } from './verifikasiService.js'
 import { cariPenggunaMaster } from './dataMaster.js'
+import { ringkasTeks } from './notifikasiService.js'
+import {
+  catatNotifikasi,
+  penerimaOpd,
+} from './notifikasiService.js'
 import {
   CATATAN_PERBAIKAN_TERSIMPAN,
   RIWAYAT_TERSIMPAN,
@@ -80,6 +85,16 @@ export async function setujuiPublikasi(id, { aktor, peran, opd } = {}) {
     keterangan: 'Menyetujui dokumen sebagai terverifikasi.',
   })
 
+  const aktorId = cariPenggunaMaster(aktor)?.email ?? null
+  catatNotifikasi({
+    penerima: penerimaOpd(dokumen.opd),
+    jenis: 'dokumen_disetujui',
+    judul: 'Dokumen disetujui',
+    pesan: `Dokumen ${dokumen.kode} disetujui dan ditayangkan di repository.`,
+    tautan: `/opd/dokumen/${dokumen.id}`,
+    aktorId,
+  })
+
   // Langsung tayangkan bila belum dipublikasikan (satu sumber data dengan
   // repository). Dokumen Internal/Terbatas tetap mengikuti aturan hak akses.
   if (dokumen.statusPublikasi === 'belum_dipublikasikan') {
@@ -131,6 +146,16 @@ export async function publikasikanDokumen(id, { aktor, peran, opd } = {}) {
     keterangan: 'Menayangkan dokumen di repository sesuai hak akses.',
   })
 
+  const aktorId = cariPenggunaMaster(aktor)?.email ?? null
+  catatNotifikasi({
+    penerima: penerimaOpd(dokumen.opd),
+    jenis: 'dokumen_dipublikasikan',
+    judul: 'Dokumen dipublikasikan',
+    pesan: `Dokumen ${dokumen.kode} telah dipublikasikan di repository sesuai hak akses.`,
+    tautan: `/opd/dokumen/${dokumen.id}`,
+    aktorId,
+  })
+
   return salin(dokumen)
 }
 
@@ -180,6 +205,16 @@ export async function kembalikanDariPersetujuan(
     keterangan: `Mengembalikan dokumen untuk perbaikan. Catatan: ${isi}`,
   })
 
+  const aktorId = cariPenggunaMaster(aktor)?.email ?? null
+  catatNotifikasi({
+    penerima: penerimaOpd(dokumen.opd),
+    jenis: 'dokumen_perlu_perbaikan',
+    judul: 'Dokumen perlu diperbaiki',
+    pesan: `Dokumen ${dokumen.kode} perlu diperbaiki. Catatan: ${ringkasTeks(isi, 140)}`,
+    tautan: `/opd/perlu-perbaikan/${dokumen.id}`,
+    aktorId,
+  })
+
   return salin(dokumen)
 }
 
@@ -209,6 +244,18 @@ export async function arsipkanDokumen(id, { aktor, peran, opd, alasan } = {}) {
     keterangan: isiAlasan
       ? `Mengarsipkan dokumen tanpa menghapus riwayat. Alasan: ${isiAlasan}`
       : 'Mengarsipkan dokumen tanpa menghapus riwayat.',
+  })
+
+  const aktorId = cariPenggunaMaster(aktor)?.email ?? null
+  catatNotifikasi({
+    penerima: penerimaOpd(dokumen.opd),
+    jenis: 'dokumen_diarsipkan',
+    judul: 'Dokumen diarsipkan',
+    pesan: isiAlasan
+      ? `Dokumen ${dokumen.kode} diarsipkan. Alasan: ${ringkasTeks(isiAlasan, 120)}`
+      : `Dokumen ${dokumen.kode} diarsipkan.`,
+    tautan: `/opd/dokumen/${dokumen.id}`,
+    aktorId,
   })
 
   return salin(dokumen)

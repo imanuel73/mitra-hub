@@ -27,6 +27,7 @@ import {
 } from '../mocks/masterData.js'
 import { OPD_CONTOH } from '../mocks/opd.js'
 import { USULAN_CONTOH } from '../mocks/usulan.js'
+import { NOTIFIKASI_CONTOH } from '../mocks/notifikasi.js'
 import { PENGGUNA_TAMBAHAN } from '../mocks/pengguna.js'
 import { PENGATURAN_AWAL, PENGATURAN_CONTOH } from '../constants/pengaturan.js'
 import { keHurufKecil } from './pembantu.js'
@@ -44,6 +45,7 @@ const DATA_AWAL = {
   dokumen: salin(DOKUMEN_CONTOH),
   aktivitas: salin(AKTIVITAS_CONTOH),
   usulan: salin(USULAN_CONTOH),
+  notifikasi: salin(NOTIFIKASI_CONTOH),
   riwayat: {},
   checklist: {},
   catatanPerbaikan: {},
@@ -168,6 +170,10 @@ function muatDariPenyimpanan() {
       ? isi.usulan
       : DATA_AWAL.usulan
   gantiIsiArray(USULAN_CONTOH, usulanTersimpan)
+  gantiIsiArray(
+    NOTIFIKASI_CONTOH,
+    Array.isArray(isi.notifikasi) ? isi.notifikasi : [],
+  )
   gantiIsiObjek(RIWAYAT_TERSIMPAN, isi.riwayat)
   gantiIsiObjek(HASIL_CHECKLIST_TERSIMPAN, isi.checklist)
   gantiIsiObjek(CATATAN_PERBAIKAN_TERSIMPAN, isi.catatanPerbaikan)
@@ -199,6 +205,7 @@ export function simpanDataContoh({ beriTahu = true } = {}) {
         dokumen: DOKUMEN_CONTOH,
         aktivitas: AKTIVITAS_CONTOH,
         usulan: USULAN_CONTOH,
+        notifikasi: NOTIFIKASI_CONTOH,
         riwayat: RIWAYAT_TERSIMPAN,
         checklist: HASIL_CHECKLIST_TERSIMPAN,
         catatanPerbaikan: CATATAN_PERBAIKAN_TERSIMPAN,
@@ -238,6 +245,7 @@ export function aturUlangDataContoh() {
   gantiIsiArray(DOKUMEN_CONTOH, DATA_AWAL.dokumen)
   gantiIsiArray(AKTIVITAS_CONTOH, DATA_AWAL.aktivitas)
   gantiIsiArray(USULAN_CONTOH, DATA_AWAL.usulan)
+  gantiIsiArray(NOTIFIKASI_CONTOH, DATA_AWAL.notifikasi)
   gantiIsiObjek(RIWAYAT_TERSIMPAN, DATA_AWAL.riwayat)
   gantiIsiObjek(HASIL_CHECKLIST_TERSIMPAN, DATA_AWAL.checklist)
   gantiIsiObjek(CATATAN_PERBAIKAN_TERSIMPAN, DATA_AWAL.catatanPerbaikan)
