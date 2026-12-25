@@ -3,7 +3,7 @@
 Dokumen ini mencatat keputusan teknis agar sesi pengerjaan berikutnya tetap konsisten.
 Perbarui setiap ada keputusan baru. Tulis tanggal di setiap perubahan.
 
-Terakhir diperbarui: 14 Desember 2026
+Terakhir diperbarui: 25 Desember 2026
 
 ## 1. Ringkasan Proyek
 
@@ -22,6 +22,10 @@ Terakhir diperbarui: 14 Desember 2026
 | Gaya UI | Gelap + aksen oranye + bagian krem, sesuai gambar referensi | 14 Des 2026 |
 | Pendekatan desain | Buat prototipe visual dulu, baru dikodekan | 14 Des 2026 |
 | Data selama pengembangan front end | Data mock di folder terpisah (`mocks/`), diakses lewat satu lapisan service | 14 Des 2026 |
+| Stack front end | React 19 + Vite 6 + Tailwind CSS 4 + React Router 7 + Lucide React | 25 Des 2026 |
+| Data mock | Data mock di localStorage dan IndexedDB, hanya untuk pengembangan | 25 Des 2026 |
+| Kata sandi awal | Diatur lewat satu konstanta (`DEFAULT_PASSWORD_AWAL`) dan wajib diganti saat pertama masuk | 25 Des 2026 |
+| Cek status usulan | Memakai kode acak dan nama pengusul | 25 Des 2026 |
 
 ## 3. Keputusan yang Belum Diambil
 
@@ -57,12 +61,22 @@ mitra-hub/
 | 2 | Login + route guard | Selesai |
 | 3 | Komponen bersama (DataTable, badge, modal, dropzone, dsb.) + halaman demo `/komponen` | Selesai |
 | 4 | Data mock + lapisan service | Selesai |
-| 5 | Form Unggah Kajian + Dokumen Saya (OPD) | Belum |
-| 6 | Daftar Dokumen Masuk + Detail Dokumen (Balitbang) | Belum |
-| 7 | Checklist verifikasi + catatan perbaikan + ajukan kembali | Belum |
-| 8 | Menunggu Persetujuan + publikasi | Belum |
-| 9 | Repository publik + pencarian | Belum |
-| 10 | Admin: kategori, OPD, pengguna, audit trail, statistik | Belum |
+| 5 | Form Unggah Kajian + Dokumen Saya (OPD) | Selesai |
+| 6 | Daftar Dokumen Masuk + Detail Dokumen (Balitbang) | Selesai |
+| 7 | Checklist verifikasi + catatan perbaikan + ajukan kembali | Selesai |
+| 8 | Menunggu Persetujuan + publikasi | Selesai |
+| 9 | Repository publik + pencarian | Selesai |
+| 10 | Admin: kategori, OPD, pengguna, audit trail, statistik | Selesai |
+| 10B | Riwayat aktivitas, laporan, dan pengaturan sistem | Selesai |
+| Lanjutan | Perbaikan hasil uji | Selesai |
+| Lanjutan | Menu Riwayat | Selesai |
+| Lanjutan | Repository Dokumen admin | Selesai |
+| Lanjutan | Keluarkan dari arsip | Selesai |
+| Lanjutan | Menu Operator OPD dan Admin lanjutan | Selesai |
+| Lanjutan | Fitur Usulan | Selesai |
+| Lanjutan | Kata sandi | Selesai |
+| Lanjutan | Unduh dan pratinjau | Selesai |
+| Lanjutan | Notifikasi | Selesai |
 
 Ubah kolom Status menjadi "Selesai" dan catat commit-nya setelah tiap sesi.
 
@@ -103,3 +117,17 @@ git reset --hard HEAD~1                 # batalkan commit terakhir (hati-hati)
 Tambahkan catatan singkat setiap selesai sesi: apa yang dikerjakan, masalah yang ditemui, dan rencana berikutnya.
 
 - 14 Des 2026: Dokumen spesifikasi, panduan desain, dan catatan keputusan disusun. Repo GitHub disiapkan.
+- 25 Des 2026: Pembaruan catatan keputusan. Sesi 0 sampai 10B dan pekerjaan lanjutan (perbaikan hasil uji, menu Riwayat, Repository Dokumen admin, keluarkan dari arsip, menu Operator OPD dan Admin lanjutan, fitur Usulan, kata sandi, unduh dan pratinjau, notifikasi) ditandai Selesai. Stack front end, data mock, kata sandi awal, dan cek status usulan ditetapkan. Bagian Daftar Kebutuhan Backend ditambahkan.
+
+## 10. Daftar Kebutuhan Backend
+
+- Autentikasi nyata dengan hash bcrypt/argon2 dan kata sandi sementara acak.
+- Database sesuai bagian 11 spesifikasi (ditambah tabel usulan, tanggapan usulan, notifikasi, berkas).
+- Penyimpanan file aman dengan unduhan terotorisasi.
+- Validasi hak akses di server.
+- Validasi file (ekstensi dan isi).
+- Batas percobaan login dan cek status usulan.
+- Audit trail di server.
+- Notifikasi (dan email nanti).
+- Backup.
+- API pengganti setiap service di folder services/.
