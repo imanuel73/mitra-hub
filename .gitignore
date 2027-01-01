@@ -1,2 +1,19 @@
+# Dependensi
+node_modules/
+
+# Hasil build
+dist/
+dist-ssr/
+
+# Berkas lingkungan
+.env
+.env.*
+!.env.example
+
+# Berkas sistem dan editor
 .DS_Store
-.DS_Store
+*.local
+*.log
+
+# Cache
+.vite/

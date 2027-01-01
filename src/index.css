@@ -1,0 +1,29 @@
+@import 'tailwindcss';
+@import './styles/tokens.css';
+@import './styles/global.css';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme inline {
+  /* Warna semantik: ikut mode terang/gelap */
+  --color-app: var(--latar-app);
+  --color-surface: var(--latar-permukaan);
+  --color-surface-muted: var(--latar-permukaan-redup);
+  --color-line: var(--garis-halus);
+  --color-ink: var(--teks-utama);
+  --color-ink-muted: var(--teks-redup);
+
+  /* Warna tetap */
+  --color-accent: var(--warna-aksen);
+  --color-accent-hover: var(--warna-aksen-hover);
+  --color-sidebar: var(--warna-gelap);
+  --color-sidebar-surface: var(--warna-gelap-permukaan);
+  --color-sidebar-line: var(--warna-gelap-garis);
+  --color-on-dark: var(--warna-teks-gelap);
+  --color-on-dark-muted: var(--warna-teks-gelap-redup);
+
+  --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system,
+    'Segoe UI', sans-serif;
+
+  --radius-card: 1.375rem;
+}
